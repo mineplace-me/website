@@ -38,8 +38,8 @@
         "@luminescent/icons-qwik": "0.1.1",
         "@luminescent/ui": "^7.0.2",
         "@luminescent/ui-qwik": "7.0.0-20",
-        "@qwik.dev/core": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/core@8785",
-        "@qwik.dev/router": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/router@8785",
+        "@qwik.dev/core": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/core@35266bb",
+        "@qwik.dev/router": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/router@35266bb",
         "@tailwindcss/vite": "^4.3.0",
         "@types/bun": "*",
         "globals": "17.6.0",
@@ -577,11 +577,11 @@
 
     "@polka/url": ["@polka/url@1.0.0-next.29", "", {}, "sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww=="],
 
-    "@qwik.dev/core": ["@qwik.dev/core@https://pkg.pr.new/QwikDev/qwik/@qwik.dev/core@8785", { "dependencies": { "@qwik.dev/optimizer": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/optimizer@35266bb", "csstype": "^3.2.3", "launch-editor": "^2.14.1", "magic-string": "^1.0.0" }, "peerDependencies": { "prettier": "^3.7.4", "vite": "^8.1.5", "vitest": "^4.1.10" }, "optionalPeers": ["prettier", "vitest"], "bin": { "qwik": "./qwik-cli.mjs" } }, "sha512-h4rueNO+HZapO8Ch1hejbccFu+AoXz3a74qdNzBmsMAF6lIROnlkr6fkY36BoIeAo5fcYEPcAedTkCuwaC27pg=="],
+    "@qwik.dev/core": ["@qwik.dev/core@https://pkg.pr.new/QwikDev/qwik/@qwik.dev/core@35266bb", { "dependencies": { "@qwik.dev/optimizer": "https://pkg.pr.new/QwikDev/qwik/@qwik.dev/optimizer@35266bb", "csstype": "^3.2.3", "launch-editor": "^2.14.1", "magic-string": "^1.0.0" }, "peerDependencies": { "prettier": "^3.7.4", "vite": "^8.1.5", "vitest": "^4.1.10" }, "optionalPeers": ["prettier", "vitest"], "bin": { "qwik": "./qwik-cli.mjs" } }, "sha512-h4rueNO+HZapO8Ch1hejbccFu+AoXz3a74qdNzBmsMAF6lIROnlkr6fkY36BoIeAo5fcYEPcAedTkCuwaC27pg=="],
 
     "@qwik.dev/optimizer": ["@qwik.dev/optimizer@https://pkg.pr.new/QwikDev/qwik/@qwik.dev/optimizer@35266bb", {}, "sha512-bYnNaftZqYzX0CZ+QxTpS9l9l2o/0UEtjZmFRowN7v6Jfxf8gVtl977Y5fHsAbCm4PwVy9/tDzVVf4pcoIDhww=="],
 
-    "@qwik.dev/router": ["@qwik.dev/router@https://pkg.pr.new/QwikDev/qwik/@qwik.dev/router@8785", { "dependencies": { "@mdx-js/mdx": "^3.1.1", "@standard-schema/spec": "^1.1.0", "@types/mdx": "^2.0.13", "estree-util-value-to-estree": "^3.5.0", "github-slugger": "^2.0.0", "hast-util-heading-rank": "^3.0.0", "hast-util-to-string": "^3.0.1", "marked": "^18.0.6", "mdast-util-mdx": "^3.0.0", "mlly": "^1.8.2", "picocolors": "^1.1.1", "refractor": "^5.0.0", "rehype-autolink-headings": "^7.1.0", "remark-frontmatter": "^5.0.0", "remark-gfm": "^4.0.1", "set-cookie-parser": "^3.1.2", "source-map": "^0.7.6", "svgo": "^4.0.2", "unist-util-visit": "^5.0.0", "valibot": "^1.4.2", "vfile": "^6.0.3", "vite-imagetools": "^10.0.0", "yaml": "^2.8.2", "zod": "^4.4.3" }, "peerDependencies": { "@azure/functions": "^4.16.2", "@netlify/edge-functions": "^3.0.6", "@qwik.dev/core": "^2.0.0-beta.38", "vite": "^8.1.5" }, "optionalPeers": ["@azure/functions", "@netlify/edge-functions"] }, "sha512-qcQg+BY9fgcPKAhgwbHf8DkyO15eEObhj+m1eM9ZA3XgHdXnuWT21X3FIzbdVlk4vpiBVzIbHcZoduxk6p0OBg=="],
+    "@qwik.dev/router": ["@qwik.dev/router@https://pkg.pr.new/QwikDev/qwik/@qwik.dev/router@35266bb", { "dependencies": { "@mdx-js/mdx": "^3.1.1", "@standard-schema/spec": "^1.1.0", "@types/mdx": "^2.0.13", "estree-util-value-to-estree": "^3.5.0", "github-slugger": "^2.0.0", "hast-util-heading-rank": "^3.0.0", "hast-util-to-string": "^3.0.1", "marked": "^18.0.6", "mdast-util-mdx": "^3.0.0", "mlly": "^1.8.2", "picocolors": "^1.1.1", "refractor": "^5.0.0", "rehype-autolink-headings": "^7.1.0", "remark-frontmatter": "^5.0.0", "remark-gfm": "^4.0.1", "set-cookie-parser": "^3.1.2", "source-map": "^0.7.6", "svgo": "^4.0.2", "unist-util-visit": "^5.0.0", "valibot": "^1.4.2", "vfile": "^6.0.3", "vite-imagetools": "^10.0.0", "yaml": "^2.8.2", "zod": "^4.4.3" }, "peerDependencies": { "@azure/functions": "^4.16.2", "@netlify/edge-functions": "^3.0.6", "@qwik.dev/core": "^2.0.0-beta.38", "vite": "^8.1.5" }, "optionalPeers": ["@azure/functions", "@netlify/edge-functions"] }, "sha512-qcQg+BY9fgcPKAhgwbHf8DkyO15eEObhj+m1eM9ZA3XgHdXnuWT21X3FIzbdVlk4vpiBVzIbHcZoduxk6p0OBg=="],
 
     "@rollup/pluginutils": ["@rollup/pluginutils@5.4.0", "", { "dependencies": { "@types/estree": "^1.0.0", "estree-walker": "^2.0.2", "picomatch": "^4.0.2" }, "peerDependencies": { "rollup": "^1.20.0||^2.0.0||^3.0.0||^4.0.0" }, "optionalPeers": ["rollup"] }, "sha512-MfPp06CjRLfXQ3wY0R8vJDYBy/MvVcc9OulEfR0B8Iv9ko+GCNaRZ+EpJYFl27LhKsZK0o420sYCRHCjfCgeUg=="],
 
