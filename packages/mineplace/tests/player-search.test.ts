@@ -27,3 +27,9 @@ it('treats punctuation literally and handles missing matches and empty lists', (
   expect(filterPlayers(players, '.*')).toEqual([]);
   expect(filterPlayers([], 'pixel')).toEqual([]);
 });
+
+it('keeps searching when the live feed omits a player name', () => {
+  const unnamed = { ...players[0] };
+  Reflect.deleteProperty(unnamed, 'name');
+  expect(filterPlayers([unnamed, players[1]], 'stone')).toEqual([players[1]]);
+});

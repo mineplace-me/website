@@ -4,7 +4,11 @@ import type { MapStore } from './types';
 export function filterPlayers(players: MapStore['players'], query: string) {
   const term = query.trim().toLowerCase();
   if (!term) return players;
-  return players.filter((player) => player.name.toLowerCase().includes(term));
+  return players.filter(
+    (player) =>
+      typeof player?.name === 'string' &&
+      player.name.toLowerCase().includes(term)
+  );
 }
 
 export function usePlayerSearch(mapStore: MapStore) {
