@@ -23,7 +23,7 @@
  * THE SOFTWARE.
  */
 import {pathFromCoords} from "../util/Utils";
-import {BufferGeometryLoader, Mesh, Material} from "three";
+import {Mesh} from "three";
 import {PRBMLoader} from "./hires/PRBMLoader";
 import {RevalidatingFileLoader} from "../util/RevalidatingFileLoader";
 
@@ -58,41 +58,29 @@ export class TileLoader {
         this.bufferGeometryLoader = new PRBMLoader();
     }
 
-    load = (tileX, tileZ, cancelCheck = () => false) => {
+    load = async (tileX, tileZ, cancelCheck = () => false) => {
         let tileUrl = this.tilePath + pathFromCoords(tileX, tileZ) + '.prbm';
 
-        return new Promise((resolve, reject) => {
-            this.fileLoader.setRevalidatedUrls(this.revalidatedUrls);
-            this.fileLoader.load(tileUrl,
-                async data => {
+        this.fileLoader.setRevalidatedUrls(this.revalidatedUrls);
+        const data = await this.fileLoader.loadAsync(tileUrl);
+        await this.loadBlocker();
+        if (cancelCheck()) throw {status: "cancelled"};
 
-                    await this.loadBlocker();
-                    if (cancelCheck()){
-                        reject({status: "cancelled"});
-                        return;
-                    }
+        let geometry = this.bufferGeometryLoader.parse(data);
 
-                    let geometry = this.bufferGeometryLoader.parse(data);
+        let object = new Mesh(geometry, this.material);
 
-                    let object = new Mesh(geometry, this.material);
+        let tileSize = this.tileSettings.tileSize;
+        let translate = this.tileSettings.translate;
+        let scale = this.tileSettings.scale;
+        object.position.set(tileX * tileSize.x + translate.x, 0, tileZ * tileSize.z + translate.z);
+        object.scale.set(scale.x, 1, scale.z);
 
-                    let tileSize = this.tileSettings.tileSize;
-                    let translate = this.tileSettings.translate;
-                    let scale = this.tileSettings.scale;
-                    object.position.set(tileX * tileSize.x + translate.x, 0, tileZ * tileSize.z + translate.z);
-                    object.scale.set(scale.x, 1, scale.z);
+        object.userData.tileUrl = tileUrl;
+        object.userData.tileType = "hires";
 
-                    object.userData.tileUrl = tileUrl;
-                    object.userData.tileType = "hires";
+        object.updateMatrixWorld(true);
 
-                    object.updateMatrixWorld(true);
-
-                    resolve(object);
-                },
-                () => {},
-                reject
-            );
-        });
+        return object;
     }
-
 }

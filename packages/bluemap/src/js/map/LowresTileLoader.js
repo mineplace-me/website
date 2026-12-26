@@ -62,77 +62,69 @@ export class LowresTileLoader {
         this.geometry.translate(tileSettings.tileSize.x / 2 + 1, 0, tileSettings.tileSize.x / 2 + 1);
     }
 
-    load = (tileX, tileZ, cancelCheck = () => false) => {
+    load = async (tileX, tileZ, cancelCheck = () => false) => {
         let tileUrl = this.tilePath + this.lod + "/" + pathFromCoords(tileX, tileZ) + '.png';
 
-        //await this.loadBlocker();
-        return new Promise((resolve, reject) => {
-            this.textureLoader.setRevalidatedUrls(this.revalidatedUrls);
-            this.textureLoader.load(tileUrl,
-                async texture => {
-                    texture.anisotropy = 1;
-                    texture.generateMipmaps = false;
-                    texture.magFilter = NearestFilter;
-                    texture.minFilter = texture.generateMipmaps ? NearestMipMapLinearFilter : NearestFilter;
-                    texture.wrapS = ClampToEdgeWrapping;
-                    texture.wrapT = ClampToEdgeWrapping;
-                    texture.flipY = false;
-                    texture.flatShading = true;
+        this.textureLoader.setRevalidatedUrls(this.revalidatedUrls);
+        const texture = await this.textureLoader.loadAsync(tileUrl);
+        try {
+            texture.anisotropy = 1;
+            texture.generateMipmaps = false;
+            texture.magFilter = NearestFilter;
+            texture.minFilter = texture.generateMipmaps ? NearestMipMapLinearFilter : NearestFilter;
+            texture.wrapS = ClampToEdgeWrapping;
+            texture.wrapT = ClampToEdgeWrapping;
+            texture.flipY = false;
+            texture.flatShading = true;
 
-                    await this.loadBlocker();
-                    if (cancelCheck()){
-                        texture.dispose();
-                        reject({status: "cancelled"});
-                        return;
+            await this.loadBlocker();
+            if (cancelCheck()) throw {status: "cancelled"};
+
+            const scale = Math.pow(this.tileSettings.lodFactor, this.lod - 1);
+
+            let material = new ShaderMaterial({
+                uniforms: {
+                    ...this.uniforms,
+                    tileSize: {
+                        value: new Vector2(this.tileSettings.tileSize.x, this.tileSettings.tileSize.z)
+                    },
+                    textureSize: {
+                        value: new Vector2(texture.image.width, texture.image.height)
+                    },
+                    textureImage: {
+                        type: 't',
+                        value: texture
+                    },
+                    lod: {
+                        value: this.lod
+                    },
+                    lodScale: {
+                        value: scale
                     }
-
-                    const scale = Math.pow(this.tileSettings.lodFactor, this.lod - 1);
-
-                    let material = new ShaderMaterial({
-                        uniforms: {
-                            ...this.uniforms,
-                            tileSize: {
-                                value: new Vector2(this.tileSettings.tileSize.x, this.tileSettings.tileSize.z)
-                            },
-                            textureSize: {
-                                value: new Vector2(texture.image.width, texture.image.height)
-                            },
-                            textureImage: {
-                                type: 't',
-                                value: texture
-                            },
-                            lod: {
-                                value: this.lod
-                            },
-                            lodScale: {
-                                value: scale
-                            }
-                        },
-                        vertexShader: this.vertexShader,
-                        fragmentShader: this.fragmentShader,
-                        depthWrite: true,
-                        depthTest: true,
-                        vertexColors: true,
-                        side: FrontSide,
-                        wireframe: false,
-                    });
-
-                    let object = new Mesh(this.geometry, material);
-
-                    object.position.set(tileX * this.tileSettings.tileSize.x * scale, 0, tileZ * this.tileSettings.tileSize.z * scale);
-                    object.scale.set(scale, 1, scale);
-
-                    object.userData.tileUrl = tileUrl;
-                    object.userData.tileType = "lowres";
-
-                    object.updateMatrixWorld(true);
-
-                    resolve(object);
                 },
-                undefined,
-                reject
-            );
-        });
-    }
+                vertexShader: this.vertexShader,
+                fragmentShader: this.fragmentShader,
+                depthWrite: true,
+                depthTest: true,
+                vertexColors: true,
+                side: FrontSide,
+                wireframe: false,
+            });
 
+            let object = new Mesh(this.geometry, material);
+
+            object.position.set(tileX * this.tileSettings.tileSize.x * scale, 0, tileZ * this.tileSettings.tileSize.z * scale);
+            object.scale.set(scale, 1, scale);
+
+            object.userData.tileUrl = tileUrl;
+            object.userData.tileType = "lowres";
+
+            object.updateMatrixWorld(true);
+
+            return object;
+        } catch (error) {
+            texture.dispose();
+            throw error;
+        }
+    }
 }
