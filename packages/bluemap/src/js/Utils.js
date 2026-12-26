@@ -2,10 +2,17 @@ import parseHocon from 'hocon-parser'
 
 /**
  * Converts a given value to JSON and writes it to the given key in
- * localStorage.
+ * localStorage. Returns false if the browser blocks the write.
  */
 export const setLocalStorage = (key, value) => {
-    localStorage.setItem(key, JSON.stringify(value));
+    const serialized = JSON.stringify(value);
+    try {
+        localStorage.setItem(key, serialized);
+        return true;
+    } catch {
+        // Persistence is optional in restricted contexts and when quota is full.
+        return false;
+    }
 };
 
 /**
@@ -13,7 +20,12 @@ export const setLocalStorage = (key, value) => {
  * in JSON format, the parsed value will be returned.
  */
 export const getLocalStorage = key => {
-    const value = localStorage.getItem(key);
+    let value;
+    try {
+        value = localStorage.getItem(key);
+    } catch {
+        return undefined;
+    }
 
     // return undefined for not defined values
     // because "null" might be ambiguous if there is actually "null" stored for that key

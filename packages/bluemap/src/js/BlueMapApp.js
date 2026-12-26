@@ -641,8 +641,8 @@ export class BlueMapApp {
 
         // If it's a reload, we assume the user is troubleshooting and actually
         // wants to fully refresh the map.
-        const [entry] = performance.getEntriesByType("navigation");
-        if (entry.type === "reload") {
+        const entry = performance.getEntriesByType?.("navigation")[0];
+        if (entry?.type === "reload") {
             this.mapViewer.clearTileCache();
         }
 
@@ -693,9 +693,9 @@ export class BlueMapApp {
     }
 
     saveUserSetting(key, value){
-        if (this.savedUserSettings.get(key) !== value){
+        if (this.savedUserSettings.get(key) === value) return;
+        if (setLocalStorage("bluemap-" + key, value)) {
             this.savedUserSettings.set(key, value);
-            setLocalStorage("bluemap-" + key, value);
         }
     }
 
