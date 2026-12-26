@@ -30,6 +30,7 @@ import {MathUtils, Vector3} from "three";
 import {Map as BlueMapMap} from "./map/Map";
 import {alert, animate, EasingFunctions} from "./util/Utils";
 import {MainMenu} from "./MainMenu";
+import {loadMapLocation} from "./util/MapLocation";
 import {PopupMarker} from "./PopupMarker";
 import {MarkerSet} from "./markers/MarkerSet";
 import {getLocalStorage, round, setLocalStorage} from "./Utils";
@@ -741,54 +742,9 @@ export class BlueMapApp {
         history.replaceState(undefined, undefined, hash);
     }
 
-    loadPageAddress = async () => {
-        let hash = window.location.hash?.substring(1) || this.settings.startLocation || "";
-        let values = hash.split(":");
-
-        // only world is provided
-        if (values.length === 1 && (!this.mapViewer.map || this.mapViewer.map.data.id !== values[0])) {
-            try {
-                await this.switchMap(values[0]);
-            } catch (e) {
-                return false;
-            }
-
-            return true;
-        }
-
-        // load full location
-        if (values.length !== 10) return false;
-
-        let controls = this.mapViewer.controlsManager;
-        controls.controls = null;
-
-        if (!this.mapViewer.map || this.mapViewer.map.data.id !== values[0]) {
-            try {
-                await this.switchMap(values[0]);
-            } catch (e) {
-                return false;
-            }
-        }
-
-        switch (values[9]) {
-            case "flat" : this.setFlatView(0); break;
-            case "free" : this.setFreeFlight(0, controls.position.y); break;
-            default : this.setPerspectiveView(0); break;
-        }
-
-        controls.position.x = parseFloat(values[1]);
-        controls.position.y = parseFloat(values[2]);
-        controls.position.z = parseFloat(values[3]);
-        controls.distance = parseFloat(values[4]);
-        controls.rotation = parseFloat(values[5]);
-        controls.angle = parseFloat(values[6]);
-        controls.tilt = parseFloat(values[7]);
-        controls.ortho = parseFloat(values[8]);
-
-        this.updatePageAddress();
-        this.mapViewer.updateLoadedMapArea();
-
-        return true;
+    loadPageAddress = () => {
+        const hash = window.location.hash?.substring(1) || this.settings.startLocation || "";
+        return loadMapLocation(this, hash);
     }
 
     mapInteraction = event => {
