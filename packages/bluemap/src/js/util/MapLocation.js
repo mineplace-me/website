@@ -1,12 +1,22 @@
+// MapViewer assigns its map before loading finishes. Serialize switches per app
+// and let only the most recent valid location apply its camera.
+const pendingWorlds = new WeakMap();
+
 async function selectWorld(app, world, map) {
-  if (app.mapViewer.map === map) return true;
-  try {
-    await app.switchMap(world);
-    // A more recent navigation may have switched worlds while assets loaded.
-    return app.mapViewer.map === map;
-  } catch {
-    return false;
-  }
+  const previous = pendingWorlds.get(app) ?? Promise.resolve();
+  const selection = previous
+    .then(async () => {
+      if (pendingWorlds.get(app) !== selection) return false;
+      if (app.mapViewer.map !== map) await app.switchMap(world);
+      return app.mapViewer.map === map;
+    })
+    .catch(() => false);
+
+  pendingWorlds.set(app, selection);
+  const ready = await selection;
+  if (pendingWorlds.get(app) !== selection) return false;
+  pendingWorlds.delete(app);
+  return ready;
 }
 
 /**

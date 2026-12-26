@@ -83,3 +83,24 @@ it("does not apply a stale camera if another world became active during the swit
   expect(app.setFlatView).not.toHaveBeenCalled();
   expect(controls.position.set).not.toHaveBeenCalled();
 });
+
+it("applies only the latest view when two links target a world still loading", async () => {
+  const { app, controls } = setup();
+  const started = Promise.withResolvers();
+  const loading = Promise.withResolvers();
+  app.switchMap.mockImplementation(async (id) => {
+    // MapViewer publishes the map before its textures and default camera are ready.
+    app.mapViewer.map = app.mapsMap.get(id);
+    started.resolve();
+    await loading.promise;
+  });
+
+  const first = loadMapLocation(app, "other:1:2:3:5:0:0:0:1:flat");
+  await started.promise;
+  const latest = loadMapLocation(app, "other:4:5:6:5:0:0:0:1:flat");
+  loading.resolve();
+
+  expect(await Promise.all([first, latest])).toEqual([false, true]);
+  expect(app.switchMap).toHaveBeenCalledOnce();
+  expect(controls.position.set).toHaveBeenCalledExactlyOnceWith(4, 5, 6);
+});
