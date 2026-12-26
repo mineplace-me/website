@@ -42,7 +42,12 @@ export const Bluemap = component$((props: any) => {
         return;
       }
 
-      const syncPosition = () => {
+      const syncCamera = () => {
+        const mode = window.BlueMapBridge?.getMode();
+        if (mode === 'flat' || mode === 'perspective' || mode === 'free') {
+          if (mode !== mapStore.viewMode) mapStore.viewMode = mode;
+        }
+
         // In map views the camera is offset from the block being targeted.
         const position = window.BlueMapBridge?.getPosition();
         if (position?.x == null || position.y == null || position.z == null)
@@ -56,17 +61,13 @@ export const Bluemap = component$((props: any) => {
         }
       };
 
-      mapContainer.addEventListener('bluemapCameraMoved', syncPosition);
+      mapContainer.addEventListener('bluemapCameraMoved', syncCamera);
       cleanup(() => {
-        mapContainer.removeEventListener('bluemapCameraMoved', syncPosition);
+        mapContainer.removeEventListener('bluemapCameraMoved', syncCamera);
       });
       try {
         await load(container);
-        syncPosition();
-        const mode = window.BlueMapBridge?.getMode();
-        if (mode === 'flat' || mode === 'perspective' || mode === 'free') {
-          mapStore.viewMode = mode;
-        }
+        syncCamera();
       } catch (e) {
         console.error('Bluemap mount failed!', e);
       }
