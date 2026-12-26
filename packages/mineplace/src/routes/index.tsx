@@ -5,6 +5,7 @@ import {
   useContextProvider,
   useSignal,
   useStore,
+  useTask$,
   useVisibleTask$,
 } from '@qwik.dev/core';
 import { routeLoader$, routeAction$, z, zod$ } from '@qwik.dev/router';
@@ -209,7 +210,7 @@ export default component$(() => {
   });
 
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(async () => {
+  useVisibleTask$(({ cleanup }) => {
     const syncFromBridge = () => {
       const bridge = (window as any).BlueMapBridge;
       if (!bridge || !bridge.getSettings) return;
@@ -235,15 +236,25 @@ export default component$(() => {
     console.log('loaded');
     console.log('leaderboard info:', leaderboard.value);
 
-    try {
-      const players = await fetch(
-        'https://map.mineplace.me/maps/world/live/players.json'
-      );
-      const playersData = await players.json();
-      mapStore.players = playersData.players;
-    } catch (error) {
-      console.error('Error fetching player data:', error);
-    }
+    cleanup(() => window.removeEventListener('bluemap:ready', syncFromBridge));
+  });
+
+  useTask$(({ track, cleanup }) => {
+    const visible = track(
+      () => closed.value && sidebarOpen.value && mapStore.sidebar === 'player'
+    );
+    if (!visible) return;
+
+    const container = document.getElementById('map-container');
+    const syncPlayers = () => {
+      mapStore.players = window.BlueMapBridge?.getPlayers() ?? [];
+    };
+
+    container?.addEventListener('bluemapPlayersUpdated', syncPlayers);
+    syncPlayers();
+    cleanup(() => {
+      container?.removeEventListener('bluemapPlayersUpdated', syncPlayers);
+    });
   });
 
   const CurrentViewMode = viewModeOptions[mapStore.viewMode];

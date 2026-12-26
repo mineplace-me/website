@@ -24,6 +24,7 @@
  */
 import { PlayerMarkerSet } from "./PlayerMarkerSet";
 import { MarkerManager } from "./MarkerManager";
+import { dispatchEvent } from "../util/Utils";
 
 export const PLAYER_MARKER_SET_ID = "bm-players";
 
@@ -40,6 +41,7 @@ export class PlayerMarkerManager extends MarkerManager {
         super(root, fileUrl, events);
 
         this.playerheadsUrl = playerheadsUrl;
+        this.players = [];
     }
 
     /**
@@ -51,7 +53,27 @@ export class PlayerMarkerManager extends MarkerManager {
     updateFromData(markerFileData) {
         let playerMarkerSet = this.getPlayerMarkerSet(Array.isArray(markerFileData.players));
         if (!playerMarkerSet) return false;
-        return playerMarkerSet.updateFromPlayerData(markerFileData);
+        const success = playerMarkerSet.updateFromPlayerData(markerFileData);
+        this.setPlayers(success ? markerFileData.players : []);
+        return success;
+    }
+
+    setPlayers(players) {
+        if (!players.length && !this.players.length) return;
+        this.players = players;
+        dispatchEvent(this.events, "bluemapPlayersUpdated");
+    }
+
+    getPlayers() {
+        // Keep foreign players available to the map's cross-world lookup only.
+        return this.players.filter(player =>
+            player && !player.foreign &&
+            typeof player.uuid === "string" && player.uuid &&
+            typeof player.name === "string" &&
+            Number.isFinite(player.position?.x) &&
+            Number.isFinite(player.position?.y) &&
+            Number.isFinite(player.position?.z)
+        );
     }
 
     /**
@@ -80,6 +102,7 @@ export class PlayerMarkerManager extends MarkerManager {
 
     clear() {
         this.getPlayerMarkerSet(false)?.clear();
+        this.setPlayers([]);
     }
 
 }
