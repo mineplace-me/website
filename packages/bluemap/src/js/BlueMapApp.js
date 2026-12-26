@@ -405,20 +405,20 @@ export class BlueMapApp {
         const map = this.mapViewer.map;
         if (!map) return;
 
-        this.playerMarkerManager = new PlayerMarkerManager(
+        const manager = new PlayerMarkerManager(
             this.mapViewer.markers,
             map.data.liveDataRoot + "/live/players.json",
             map.data.mapDataRoot + "/assets/playerheads/",
             this.events
         );
-        this.playerMarkerManager.setAutoUpdateInterval(0);
-        return this.playerMarkerManager.update()
+        this.playerMarkerManager = manager;
+        return manager.update()
             .then(() => {
-                this.playerMarkerManager.setAutoUpdateInterval(1000);
+                manager.setAutoUpdateInterval(1000);
             })
             .catch(e => {
                 alert(this.events, e, "warning");
-                this.playerMarkerManager.dispose();
+                manager.dispose();
             });
     }
 
@@ -429,14 +429,15 @@ export class BlueMapApp {
         const map = this.mapViewer.map;
         if (!map) return;
 
-        this.markerFileManager = new NormalMarkerManager(this.mapViewer.markers, map.data.liveDataRoot + "/live/markers.json", this.events);
-        return this.markerFileManager.update()
+        const manager = new NormalMarkerManager(this.mapViewer.markers, map.data.liveDataRoot + "/live/markers.json", this.events);
+        this.markerFileManager = manager;
+        return manager.update()
             .then(() => {
-                this.markerFileManager.setAutoUpdateInterval(1000 * 10);
+                manager.setAutoUpdateInterval(1000 * 10);
             })
             .catch(e => {
                 alert(this.events, e, "warning");
-                this.markerFileManager.dispose();
+                manager.dispose();
             });
     }
 
