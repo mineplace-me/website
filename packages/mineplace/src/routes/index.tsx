@@ -12,6 +12,7 @@ import Box from 'lucide-icons-qwik/icons/Box';
 import Square from 'lucide-icons-qwik/icons/Square';
 import Rotate3D from 'lucide-icons-qwik/icons/Rotate3D';
 
+import { createCheckout } from '~/checkout';
 import { generateHead } from '~/root';
 import { Bluemap } from '~/components/Bluemap';
 import { HeroSection } from '~/components/HeroSection';
@@ -73,11 +74,6 @@ export const useCheckout = routeAction$(
     }
 
     if (!TEBEX_KEY) {
-      console.warn(
-        'TEBEX_HEADLESS_KEY is not set. Simulating checkout for',
-        username,
-        pkg.name
-      );
       return {
         success: false,
         message: 'The store is currently offline.',
@@ -85,48 +81,13 @@ export const useCheckout = routeAction$(
     }
 
     try {
-      const basketRes = await fetch('https://headless.tebex.io/api/baskets', {
-        method: 'POST',
-        headers: {
-          'X-Tebex-Secret': TEBEX_KEY,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          complete_url: 'https://mineplace.me/store/success',
-          cancel_url: 'https://mineplace.me/store',
-          custom: { username },
-        }),
-      });
-
-      if (!basketRes.ok) throw new Error('Failed to create basket');
-      const basket = await basketRes.json();
-
-      const addPackageRes = await fetch(
-        `https://headless.tebex.io/api/baskets/${basket.data.ident}/packages`,
-        {
-          method: 'POST',
-          headers: {
-            'X-Tebex-Secret': TEBEX_KEY,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            package_id: packageId,
-            quantity: 1,
-          }),
-        }
-      );
-
-      if (!addPackageRes.ok) throw new Error('Failed to add package to basket');
-
+      const checkoutUrl = await createCheckout(username, packageId, TEBEX_KEY);
+      return { success: true as const, checkoutUrl };
+    } catch (error) {
+      console.error('Checkout error:', error);
       return {
-        success: true,
-        checkoutUrl: basket.data.links.checkout,
-      };
-    } catch (err: any) {
-      console.error('Checkout error:', err);
-      return {
-        success: false,
-        message: err.message || 'An error occurred during checkout.',
+        success: false as const,
+        message: 'Could not start checkout. Please try again.',
       };
     }
   },
@@ -151,8 +112,6 @@ export default component$(() => {
 
   // Store modal form signals
   const username = useSignal('');
-  const isSubmitting = useSignal(false);
-  const selectedPackageId = useSignal<string | null>(null);
 
   const mapStore = useStore<MapStore>(
     {
@@ -278,8 +237,6 @@ export default component$(() => {
       <StoreModal
         isOpen={storeModalOpen}
         username={username}
-        isSubmitting={isSubmitting}
-        selectedPackageId={selectedPackageId}
         checkoutAction={checkoutAction}
       />
     </>
