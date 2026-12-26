@@ -28,3 +28,14 @@ it("compares marker data with a shadowed hasOwnProperty", async () => {
   expect(deepEquals(data, { ...data })).toBe(true);
   expect(deepEquals(data, { ...data, x: 3 })).toBe(false);
 });
+
+it("detects removed marker fields and changes in JSON value types", async () => {
+  vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+  const { deepEquals } = await import("../src/js/util/Utils");
+
+  expect(deepEquals([{ x: 1 }], [{ x: 1, y: 2 }])).toBe(false);
+  expect(deepEquals({ x: null }, { x: {} })).toBe(false);
+  expect(deepEquals({ x: [] }, { x: null })).toBe(false);
+  expect(deepEquals({}, [])).toBe(false);
+  expect(deepEquals([{ y: 2, x: 1 }], [{ x: 1, y: 2 }])).toBe(true);
+});
