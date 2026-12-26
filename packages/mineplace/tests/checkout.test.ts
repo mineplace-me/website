@@ -3,7 +3,8 @@ import { createCheckout } from '../src/checkout';
 
 const checkout = 'https://checkout.tebex.io/test';
 const basket = { data: { ident: 'basket', links: { checkout } } };
-const submit = () => createCheckout('Alex', 'pkg_1', 'test-key');
+const store = { token: 'public-store', key: 'test-key', ip: '192.0.2.5' };
+const submit = () => createCheckout('Alex', 'pkg_12_456', store);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -18,10 +19,22 @@ it('allows a fresh checkout after a failed package request', async () => {
 
   await expect(submit()).rejects.toThrow('Failed to add package');
   expect(await submit()).toBe(checkout);
+  const [createUrl, create] = request.mock.calls[0];
+  expect(createUrl).toBe(
+    'https://headless.tebex.io/api/accounts/public-store/baskets'
+  );
+  expect(new Headers(create?.headers).get('Authorization')).toBe(
+    'Basic ' + btoa('public-store:test-key')
+  );
+  expect(await new Response(create?.body).json()).toMatchObject({
+    username: 'Alex',
+    ip_address: store.ip,
+  });
   const [url, options] = request.mock.calls[3];
   expect(url).toBe('https://headless.tebex.io/api/baskets/basket/packages');
+  expect(new Headers(options?.headers).has('Authorization')).toBe(false);
   expect(options?.body).toBe(
-    JSON.stringify({ package_id: 'pkg_1', quantity: 1 })
+    JSON.stringify({ package_id: 'pkg_12_456', quantity: 1 })
   );
   expect(options?.signal).toBeInstanceOf(AbortSignal);
   expect(options?.signal).not.toBe(request.mock.calls[0][1]?.signal);

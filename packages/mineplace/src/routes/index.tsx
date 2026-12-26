@@ -64,16 +64,19 @@ export const useServerApi = routeLoader$(async () => {
 });
 
 export const useCheckout = routeAction$(
-  async (data, { env }) => {
+  async (data, { env, clientConn }) => {
     const { username, packageId } = data;
-    const TEBEX_KEY = env.get('TEBEX_HEADLESS_KEY');
     const pkg = packages.find((p) => p.id === packageId);
 
     if (!pkg) {
       return { success: false, message: 'Invalid package selected.' };
     }
 
-    if (!TEBEX_KEY) {
+    const key = env.get('TEBEX_HEADLESS_KEY');
+    const token = env.get('TEBEX_PUBLIC_TOKEN');
+    const ident = env.get(`TEBEX_${pkg.id.toUpperCase()}`)?.trim();
+    const ip = clientConn.ip;
+    if (!key || !token || !ident || !ip) {
       return {
         success: false,
         message: 'The store is currently offline.',
@@ -81,7 +84,11 @@ export const useCheckout = routeAction$(
     }
 
     try {
-      const checkoutUrl = await createCheckout(username, packageId, TEBEX_KEY);
+      const checkoutUrl = await createCheckout(username, ident, {
+        token,
+        key,
+        ip,
+      });
       return { success: true as const, checkoutUrl };
     } catch (error) {
       console.error('Checkout error:', error);
@@ -94,6 +101,7 @@ export const useCheckout = routeAction$(
   zod$({
     username: z
       .string()
+      .trim()
       .min(3, 'Minecraft username must be at least 3 characters')
       .max(16, 'Minecraft username cannot exceed 16 characters'),
     packageId: z.string().min(1, 'Please select a package'),

@@ -10,19 +10,21 @@ const basketData = z.object({
 export async function createCheckout(
   username: string,
   packageId: string,
-  key: string
+  store: { token: string; key: string; ip: string }
 ) {
-  const endpoint = 'https://headless.tebex.io/api/baskets';
-  const headers = {
-    'X-Tebex-Secret': key,
-    'Content-Type': 'application/json',
-  };
+  const api = 'https://headless.tebex.io/api';
+  const endpoint = `${api}/accounts/${encodeURIComponent(store.token)}/baskets`;
   const signal = AbortSignal.timeout(15000);
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers,
+    headers: {
+      Authorization: `Basic ${btoa(`${store.token}:${store.key}`)}`,
+      'Content-Type': 'application/json',
+    },
     signal,
     body: JSON.stringify({
+      username,
+      ip_address: store.ip,
       complete_url: 'https://mineplace.me/store/success',
       cancel_url: 'https://mineplace.me/store',
       custom: { username },
@@ -35,10 +37,10 @@ export async function createCheckout(
   if (checkout.protocol !== 'https:') throw new Error('Invalid checkout link');
 
   const added = await fetch(
-    `${endpoint}/${encodeURIComponent(data.ident)}/packages`,
+    `${api}/baskets/${encodeURIComponent(data.ident)}/packages`,
     {
       method: 'POST',
-      headers,
+      headers: { 'Content-Type': 'application/json' },
       signal,
       body: JSON.stringify({ package_id: packageId, quantity: 1 }),
     }
