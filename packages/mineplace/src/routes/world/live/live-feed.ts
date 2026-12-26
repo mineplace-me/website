@@ -6,6 +6,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isPlayer(value: unknown) {
+  return (
+    isRecord(value) &&
+    typeof value.uuid === 'string' &&
+    value.uuid.trim() !== ''
+  );
+}
+
+function isMarkerSet(value: unknown) {
+  return (
+    isRecord(value) &&
+    (value.markers === undefined || isRecord(value.markers)) &&
+    (value.markerSets === undefined || isRecord(value.markerSets))
+  );
+}
+
 export function liveFeed(feed: Feed, ttl: number): RequestHandler {
   let snapshot: { data: unknown; updated: number } | undefined;
   let pending: Promise<void> | undefined;
@@ -23,8 +39,8 @@ export function liveFeed(feed: Feed, ttl: number): RequestHandler {
     if (
       !isRecord(data) ||
       (feed === 'players'
-        ? !Array.isArray(data.players)
-        : !Object.values(data).every(isRecord))
+        ? !Array.isArray(data.players) || !data.players.every(isPlayer)
+        : !Object.values(data).every(isMarkerSet))
     ) {
       throw new Error('Invalid live map data');
     }

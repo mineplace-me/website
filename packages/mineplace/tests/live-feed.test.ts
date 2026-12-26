@@ -76,3 +76,24 @@ it('limits how long a failed refresh can serve the previous snapshot', async () 
   vi.advanceTimersByTime(26000);
   expect((await get(handler))[0]).toBe(502);
 });
+
+it('keeps the last good feed when individual records are malformed', async () => {
+  const playerFeed = liveFeed('players', 1000);
+  const markerFeed = liveFeed('markers', 5000);
+  const markers = { spawn: { markers: {} } };
+  fetchFeed
+    .mockResolvedValueOnce(Response.json(players))
+    .mockResolvedValueOnce(Response.json(markers))
+    .mockResolvedValueOnce(Response.json({ players: [null] }))
+    .mockResolvedValueOnce(Response.json({ players: [{}] }))
+    .mockResolvedValueOnce(Response.json({ spawn: { markers: null } }))
+    .mockResolvedValueOnce(Response.json({ players: [] }));
+
+  await get(playerFeed);
+  await get(markerFeed);
+  vi.advanceTimersByTime(5000);
+  expect(await get(playerFeed)).toEqual([200, players]);
+  expect(await get(playerFeed)).toEqual([200, players]);
+  expect(await get(markerFeed)).toEqual([200, markers]);
+  expect(await get(playerFeed)).toEqual([200, { players: [] }]);
+});
