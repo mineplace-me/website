@@ -1,4 +1,4 @@
-version: '3.8'
+version: "3.8"
 
 services:
   app:
@@ -6,6 +6,8 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=${PORT:-3000}
+      - TEBEX_HEADLESS_KEY
+      - MINEPLACE_API_KEY
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://0.0.0.0:3000/"]
       interval: 30s

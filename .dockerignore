@@ -1,0 +1,26 @@
+.git
+.nx
+**/node_modules
+**/.cache
+**/.vite
+**/.wrangler
+**/dist
+**/dist-ssr
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+packages/mineplace/server
+
+# Runtime configuration and private files stay outside the build context.
+**/.env
+**/.env.*
+**/.dev.vars
+**/.dev.vars.*
+**/.npmrc
+**/*.local
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
