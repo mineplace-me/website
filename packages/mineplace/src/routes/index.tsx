@@ -14,6 +14,7 @@ import Rotate3D from 'lucide-icons-qwik/icons/Rotate3D';
 
 import { generateHead } from '~/root';
 import { Bluemap } from '~/components/Bluemap';
+import { usePlayerSearch } from '~/player-search';
 import { HeroSection } from '~/components/HeroSection';
 import { MapOverlay } from '~/components/MapOverlay';
 import { StoreModal, packages } from '~/components/StoreModal';
@@ -169,6 +170,7 @@ export default component$(() => {
   );
 
   useContextProvider(MapStoreContext, mapStore);
+  const playerSearch = usePlayerSearch(mapStore);
 
   const setPosition = $((position: { x?: number; y?: number; z?: number }) => {
     mapStore.position = {
@@ -265,6 +267,7 @@ export default component$(() => {
 
       <MapOverlay
         closed={closed}
+        playerSearch={playerSearch}
         sidebarOpen={sidebarOpen}
         mapStore={mapStore}
         mapRef={mapRef}

@@ -1,6 +1,7 @@
 import { component$, Signal, QRL } from '@qwik.dev/core';
 import { Birdflop } from '@luminescent/icons-qwik';
 import Users from 'lucide-icons-qwik/icons/Users';
+import type { usePlayerSearch } from '~/player-search';
 import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import Settings from 'lucide-icons-qwik/icons/Settings';
 import Sun from 'lucide-icons-qwik/icons/Sun';
@@ -13,6 +14,7 @@ const Mineplace = '/branding/icon.svg';
 
 export type MapOverlayProps = {
   closed: Signal<boolean>;
+  playerSearch: ReturnType<typeof usePlayerSearch>;
   sidebarOpen: Signal<boolean>;
   mapStore: MapStore;
   mapRef: Signal<HTMLIFrameElement | undefined>;
@@ -26,6 +28,7 @@ export type MapOverlayProps = {
 export const MapOverlay = component$<MapOverlayProps>(
   ({
     closed,
+    playerSearch,
     sidebarOpen,
     mapStore,
     mapRef,
@@ -73,6 +76,10 @@ export const MapOverlay = component$<MapOverlayProps>(
                 }}
               >
                 <button
+                  aria-label="Online players"
+                  aria-expanded={
+                    mapStore.sidebar === 'player' && sidebarOpen.value
+                  }
                   class={{
                     'lum-btn rounded-lum-2 p-2': true,
                     'lum-bg-transparent':
@@ -149,6 +156,7 @@ export const MapOverlay = component$<MapOverlayProps>(
               </div>
             </div>
             <div
+              inert={!closed.value || !sidebarOpen.value}
               class={{
                 'lum-card -z-1 flex-col gap-1 p-4 drop-shadow-xl backdrop-blur-lg transition-all duration-300': true,
                 'ml-[-100%] opacity-0': !closed.value || !sidebarOpen.value,
@@ -157,10 +165,28 @@ export const MapOverlay = component$<MapOverlayProps>(
               }}
             >
               {mapStore.sidebar === 'player' && (
-                <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
-                  <Users size={24} />
-                  Online Players: {mapStore.players.length}
-                </h2>
+                <>
+                  <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                    <Users size={24} />
+                    Online Players: {mapStore.players.length}
+                  </h2>
+                  <input
+                    type="search"
+                    aria-label="Search online players"
+                    class="lum-input rounded-lum-2 mb-1 w-full"
+                    placeholder="Search by name"
+                    autoComplete="off"
+                    spellcheck={false}
+                    bind:value={playerSearch.query}
+                    stoppropagation:keydown
+                    onKeyDown$={(event) => {
+                      if (event.key === 'Escape') playerSearch.query.value = '';
+                    }}
+                  />
+                  <span class="text-lum-text-secondary text-sm" role="status">
+                    {playerSearch.message.value}
+                  </span>
+                </>
               )}
               {mapStore.sidebar === 'settings' && (
                 <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
@@ -178,8 +204,8 @@ export const MapOverlay = component$<MapOverlayProps>(
                 </h2>
               )}
               {mapStore.sidebar === 'player' && (
-                <div class="flex flex-col gap-2">
-                  {mapStore.players.map((player) => (
+                <div class="flex max-h-[min(44dvh,30rem)] flex-col gap-2 overflow-y-auto overscroll-contain *:shrink-0">
+                  {playerSearch.results.value.map((player) => (
                     <button
                       key={player.uuid}
                       class="lum-btn rounded-lum-2 cursor-pointer flex-row items-center gap-4 p-4 text-left"
