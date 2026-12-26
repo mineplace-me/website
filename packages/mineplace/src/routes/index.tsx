@@ -13,6 +13,7 @@ import Square from 'lucide-icons-qwik/icons/Square';
 import Rotate3D from 'lucide-icons-qwik/icons/Rotate3D';
 
 import { generateHead } from '~/root';
+import { consumeStoreLink } from '~/store-link';
 import { Bluemap } from '~/components/Bluemap';
 import { HeroSection } from '~/components/HeroSection';
 import { MapOverlay } from '~/components/MapOverlay';
@@ -228,6 +229,11 @@ export default component$(() => {
         console.warn('Failed syncing settings from BlueMapBridge:', e);
       }
     };
+
+    if (consumeStoreLink()) {
+      closed.value = true;
+      storeModalOpen.value = true;
+    }
 
     window.addEventListener('bluemap:ready', syncFromBridge, { once: true });
     // If it's already loaded before this runs
