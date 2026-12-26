@@ -13,7 +13,10 @@ import render from './entry.ssr';
 import { staticCacheControl } from './static-cache';
 
 // Create the Qwik Router Bun middleware
-const { router, notFound, staticFile } = createQwikRouter({ render });
+const { router, notFound, staticFile } = createQwikRouter({
+  render,
+  // Apply cache headers below once we know whether the asset exists.
+});
 
 // Allow for dynamic port
 const port = Number(Bun.env.PORT ?? 3000);
@@ -24,12 +27,12 @@ Bun.serve({
   async fetch(request: Request) {
     const staticResponse = await staticFile(request);
     if (staticResponse) {
-      if (staticResponse.ok) {
-        staticResponse.headers.set(
-          'Cache-Control',
-          staticCacheControl(new URL(request.url).pathname)
-        );
-      }
+      staticResponse.headers.set(
+        'Cache-Control',
+        staticResponse.ok
+          ? staticCacheControl(new URL(request.url).pathname)
+          : 'no-store'
+      );
       return staticResponse;
     }
 
