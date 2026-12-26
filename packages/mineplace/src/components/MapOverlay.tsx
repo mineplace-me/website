@@ -1,4 +1,4 @@
-import { component$, Signal, QRL } from '@qwik.dev/core';
+import { component$, Signal, QRL, useSignal } from '@qwik.dev/core';
 import { Birdflop } from '@luminescent/icons-qwik';
 import Users from 'lucide-icons-qwik/icons/Users';
 import Trophy from 'lucide-icons-qwik/icons/Trophy';
@@ -6,7 +6,8 @@ import Settings from 'lucide-icons-qwik/icons/Settings';
 import Sun from 'lucide-icons-qwik/icons/Sun';
 import RefreshCcw from 'lucide-icons-qwik/icons/RefreshCcw';
 import { Label, NumberInput, Toggle, SelectMenu } from '@luminescent/ui-qwik';
-import type { MapStore, LeaderboardResponse, LeaderboardEntry } from '~/types';
+import type { MapStore } from '~/types';
+import type { LeaderboardResponse } from '~/leaderboard';
 import { SocialButtons } from './HeroSection';
 
 const Mineplace = '/branding/icon.svg';
@@ -21,6 +22,7 @@ export type MapOverlayProps = {
   setViewMode: QRL<(mode: 'flat' | 'perspective' | 'free') => void>;
   viewModeOptions: Record<string, any>;
   CurrentViewMode: any;
+  refreshLeaderboard$: QRL<() => Promise<void>>;
 };
 
 export const MapOverlay = component$<MapOverlayProps>(
@@ -34,7 +36,12 @@ export const MapOverlay = component$<MapOverlayProps>(
     setViewMode,
     viewModeOptions,
     CurrentViewMode,
+    refreshLeaderboard$,
   }) => {
+    const status = useSignal<'loading' | 'error' | 'ready'>('ready');
+    const rankings = status.value === 'ready' ? leaderboard.value : undefined;
+    const entries = rankings?.data.leaderboard ?? [];
+
     return (
       <div
         class={{
@@ -93,11 +100,20 @@ export const MapOverlay = component$<MapOverlayProps>(
                     'lum-bg-transparent':
                       mapStore.sidebar !== 'leaderboard' || !sidebarOpen.value,
                   }}
-                  onClick$={() => {
+                  aria-label="Leaderboard"
+                  onClick$={async () => {
                     if (mapStore.sidebar == 'leaderboard' && sidebarOpen.value)
                       return (sidebarOpen.value = false);
                     sidebarOpen.value = true;
                     mapStore.sidebar = 'leaderboard';
+                    if (status.value === 'loading') return;
+                    status.value = 'loading';
+                    try {
+                      await refreshLeaderboard$();
+                      status.value = 'ready';
+                    } catch {
+                      status.value = 'error';
+                    }
                   }}
                 >
                   <Trophy size={24} />
@@ -172,8 +188,8 @@ export const MapOverlay = component$<MapOverlayProps>(
                 <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
                   <Trophy size={24} />
                   Leaderboard{' '}
-                  {leaderboard.value?.data?.totalPlayers
-                    ? `(10/${leaderboard.value.data.totalPlayers} players)`
+                  {rankings?.success && rankings.data.totalPlayers
+                    ? `(${entries.length}/${rankings.data.totalPlayers} players)`
                     : ''}
                 </h2>
               )}
@@ -216,8 +232,14 @@ export const MapOverlay = component$<MapOverlayProps>(
               )}
               {mapStore.sidebar === 'leaderboard' && (
                 <div class="flex flex-col gap-1">
-                  {leaderboard.value?.data?.leaderboard.map(
-                    (entry: LeaderboardEntry) => (
+                  {status.value === 'loading' ? (
+                    <p role="status">Loading rankings…</p>
+                  ) : !rankings?.success ? (
+                    <p role="status">Rankings unavailable. Reopen to retry.</p>
+                  ) : entries.length === 0 ? (
+                    <p role="status">No players ranked yet.</p>
+                  ) : (
+                    entries.map((entry) => (
                       <div
                         key={entry.uuid}
                         class="lum-btn-p-2 lum-card rounded-lum-2 flex-row justify-between"
@@ -235,7 +257,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                         </div>
                         <span class="text-green-500">{entry.totalActions}</span>
                       </div>
-                    )
+                    ))
                   )}
                 </div>
               )}
