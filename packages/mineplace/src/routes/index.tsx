@@ -260,7 +260,14 @@ export default component$(() => {
       <HeroSection
         closed={closed}
         storeModalOpen={storeModalOpen}
-        setViewMode={setViewMode}
+        onOpenMap$={() => {
+          // Opening a shared view must not reset its camera to the flat preset.
+          const mode = window.BlueMapBridge?.getMode();
+          if (mode === 'flat' || mode === 'perspective' || mode === 'free') {
+            mapStore.viewMode = mode;
+          }
+          closed.value = true;
+        }}
       />
 
       <MapOverlay

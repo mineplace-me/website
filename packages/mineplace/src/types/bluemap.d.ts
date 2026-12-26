@@ -16,6 +16,7 @@ export interface BlueMapBridgeApi {
   setDebug: (flag: boolean) => void;
   setSunlightStrength: (v: number) => void;
   cycleSunlightStrength: () => void;
+  getViewHash: () => string | null;
   getSettings: () => {
     superSampling: number;
     hiresDistance: number;

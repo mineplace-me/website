@@ -32,7 +32,8 @@ import {alert, animate, EasingFunctions} from "./util/Utils";
 import {MainMenu} from "./MainMenu";
 import {PopupMarker} from "./PopupMarker";
 import {MarkerSet} from "./markers/MarkerSet";
-import {getLocalStorage, round, setLocalStorage} from "./Utils";
+import {getLocalStorage, setLocalStorage} from "./Utils";
+import {getViewHash} from "./util/ViewHash";
 import {RevalidatingFileLoader} from "./util/RevalidatingFileLoader";
 import {i18n, setLanguage} from "../i18n";
 import {PlayerMarkerManager} from "./markers/PlayerMarkerManager";
@@ -720,25 +721,12 @@ export class BlueMapApp {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    getViewHash() {
+        return getViewHash(this.mapViewer, this.appState.controls.state);
+    }
+
     updatePageAddress = () => {
-        let hash = "#";
-
-        if (this.mapViewer.map) {
-            hash += this.mapViewer.map.data.id;
-
-            let controls = this.mapViewer.controlsManager;
-            hash += ":" + round(controls.position.x, 0);
-            hash += ":" + round(controls.position.y, 0);
-            hash += ":" + round(controls.position.z, 0);
-            hash += ":" + round(controls.distance, 0);
-            hash += ":" + round(controls.rotation, 2);
-            hash += ":" + round(controls.angle, 2);
-            hash += ":" + round(controls.tilt, 2);
-            hash += ":" + round(controls.ortho, 0);
-            hash += ":" + this.appState.controls.state;
-        }
-
-        history.replaceState(undefined, undefined, hash);
+        history.replaceState(history.state, "", this.getViewHash() ?? "#");
     }
 
     loadPageAddress = async () => {

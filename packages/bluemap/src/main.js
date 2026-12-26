@@ -58,6 +58,7 @@ async function load(el) {
       setDebug: (flag) => { bluemap.setDebug(flag); bluemap.saveUserSettings(); },
       setSunlightStrength: (v) => { bluemap.mapViewer.data.uniforms.sunlightStrength.value = v; bluemap.mapViewer.redraw(); },
       cycleSunlightStrength: () => { const cur = bluemap.mapViewer.data.uniforms.sunlightStrength.value; const next = cur >= 1 ? 0 : Math.min(1, +(cur + 0.1).toFixed(2)); bluemap.mapViewer.data.uniforms.sunlightStrength.value = next; bluemap.mapViewer.redraw(); },
+      getViewHash: () => bluemap.mapViewer.data.mapState === "loaded" ? bluemap.getViewHash() : null,
       getSettings: () => ({
         superSampling: bluemap.mapViewer.data.superSampling,
         hiresDistance: bluemap.mapViewer.data.loadedHiresViewDistance,
