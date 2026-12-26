@@ -1,5 +1,6 @@
 import {
   component$,
+  useTask$,
   Signal,
   type QRL,
   useSignal,
@@ -14,20 +15,68 @@ import SiGithub from 'simple-icons-qwik/icons/SiGithub';
 import { Luminescent, Birdflop } from '@luminescent/icons-qwik';
 import QuartzDev from '~/components/QuartzDev';
 import Accordion from '~/components/Accordion';
+import { copyServerAddress, serverAddress } from './server-address';
 
 const Mineplace = '/branding/icon.svg';
 
+const ServerAddress = component$(() => {
+  const status = useSignal<'idle' | 'copying' | 'copied' | 'manual'>('idle');
+
+  useTask$(({ track, cleanup }) => {
+    if (track(() => status.value) !== 'copied') return;
+    const timer = setTimeout(() => {
+      status.value = 'idle';
+    }, 2500);
+    cleanup(() => clearTimeout(timer));
+  });
+
+  return (
+    <div class="flex flex-col gap-1">
+      <button
+        type="button"
+        class="lum-btn rounded-lum-2 font-minecraft hover:lum-bg-gray-500 w-full cursor-pointer border-2 border-gray-500 hover:border-2"
+        aria-label={`Copy server address ${serverAddress}. Bedrock port 19132`}
+        onClick$={async () => {
+          if (status.value === 'copying') return;
+          status.value = 'copying';
+          status.value = await copyServerAddress();
+        }}
+      >
+        <Network size={20} />
+        <span class="flex flex-col items-start">
+          <span>{serverAddress}</span>
+          <span class="text-lum-text-secondary text-xs">
+            {status.value === 'copied' ? 'Copied!' : 'Copy IP'} · Bedrock port
+            19132
+          </span>
+        </span>
+      </button>
+      <span
+        role="status"
+        class={{ 'sr-only': status.value !== 'manual', 'text-xs': true }}
+      >
+        {status.value === 'copied' && 'Server address copied'}
+        {status.value === 'manual' &&
+          'Select the address below to copy it manually.'}
+      </span>
+      {status.value === 'manual' && (
+        <input
+          type="text"
+          class="lum-input rounded-lum-2 w-full select-all"
+          aria-label="Server address"
+          readOnly
+          value={serverAddress}
+          onFocus$={(_, input) => input.select()}
+          onClick$={(_, input) => input.select()}
+        />
+      )}
+    </div>
+  );
+});
+
 export const SocialButtons = component$(() => (
   <div class="flex flex-col gap-2 sm:flex-row">
-    <div class="group relative">
-      <p class="lum-btn rounded-lum-2 font-minecraft pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 text-xs whitespace-nowrap opacity-0 transition-opacity group-hover:opacity-100">
-        Bedrock Port: 19132
-      </p>
-      <button class="lum-btn rounded-lum-2 font-minecraft hover:lum-bg-gray-500 w-full cursor-pointer border-2 border-gray-500 hover:border-2">
-        <Network size={20} />
-        IP: play.mineplace.me
-      </button>
-    </div>
+    <ServerAddress />
     <div class="mt-2 flex flex-1 justify-evenly gap-1 lg:mt-0">
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent fill-current p-2"
