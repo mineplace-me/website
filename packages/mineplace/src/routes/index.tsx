@@ -145,7 +145,6 @@ export default component$(() => {
   const closed = useSignal(false);
   const storeModalOpen = useSignal(false);
   const sidebarOpen = useSignal(false);
-  const mapRef = useSignal<HTMLIFrameElement>();
   const leaderboard = useServerApi();
   const checkoutAction = useCheckout();
 
@@ -171,14 +170,7 @@ export default component$(() => {
   useContextProvider(MapStoreContext, mapStore);
 
   const setPosition = $((position: { x?: number; y?: number; z?: number }) => {
-    mapStore.position = {
-      ...mapStore.position,
-      ...position,
-    };
-    mapRef.value?.contentWindow?.postMessage(
-      { type: 'updatePosition', ...mapStore.position },
-      '*'
-    );
+    window.BlueMapBridge?.setPosition(position);
   });
 
   const setViewMode = $((mode: 'flat' | 'perspective' | 'free') => {
@@ -267,7 +259,6 @@ export default component$(() => {
         closed={closed}
         sidebarOpen={sidebarOpen}
         mapStore={mapStore}
-        mapRef={mapRef}
         leaderboard={leaderboard}
         setPosition={setPosition}
         setViewMode={setViewMode}

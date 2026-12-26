@@ -47,6 +47,13 @@ async function load(el) {
       setFreeFlight: (transition = 250, targetY) => bluemap.setFreeFlight?.(transition, targetY),
       getMode: () => bluemap.appState?.controls?.state,
       getPosition: () => ({ ...(bluemap.mapViewer?.controlsManager?.position || {}) }),
+      setPosition: (position) => {
+        const manager = bluemap.mapViewer.controlsManager;
+        const { x = manager.position.x, y = manager.position.y, z = manager.position.z } = position;
+        if (![x, y, z].every(Number.isFinite)) return;
+        manager.controls?.stopFollowingPlayerMarker?.();
+        manager.position.set(x, y, z);
+      },
       updateMap: () => bluemap.updateMap?.(),
       setSuperSampling: (v) => { bluemap.mapViewer.data.superSampling = v; bluemap.mapViewer.redraw(); bluemap.saveUserSettings(); },
       setHiresDistance: (v) => { bluemap.mapViewer.data.loadedHiresViewDistance = v; bluemap.mapViewer.updateLoadedMapArea(); bluemap.saveUserSettings(); },

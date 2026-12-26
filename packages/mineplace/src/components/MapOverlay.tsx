@@ -15,7 +15,6 @@ export type MapOverlayProps = {
   closed: Signal<boolean>;
   sidebarOpen: Signal<boolean>;
   mapStore: MapStore;
-  mapRef: Signal<HTMLIFrameElement | undefined>;
   leaderboard: { value: LeaderboardResponse | undefined };
   setPosition: QRL<(pos: { x?: number; y?: number; z?: number }) => void>;
   setViewMode: QRL<(mode: 'flat' | 'perspective' | 'free') => void>;
@@ -28,7 +27,6 @@ export const MapOverlay = component$<MapOverlayProps>(
     closed,
     sidebarOpen,
     mapStore,
-    mapRef,
     leaderboard,
     setPosition,
     setViewMode,
@@ -119,17 +117,13 @@ export const MapOverlay = component$<MapOverlayProps>(
                 </button>
                 <hr class="border-lum-border/40 my-2" />
                 <button
+                  aria-label="Cycle sunlight"
                   onClick$={() => {
-                    mapStore.settings.sunlightStrength! += 0.1;
-                    if (mapStore.settings.sunlightStrength! > 1)
-                      mapStore.settings.sunlightStrength = 0;
-                    mapRef?.value?.contentWindow?.postMessage(
-                      {
-                        type: 'animateSunlightStrength',
-                        targetValue: mapStore.settings.sunlightStrength,
-                      },
-                      '*'
-                    );
+                    const bridge = window.BlueMapBridge;
+                    if (!bridge) return;
+                    bridge.cycleSunlightStrength();
+                    mapStore.settings.sunlightStrength =
+                      bridge.getSettings().sunlightStrength;
                   }}
                   class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
                 >
@@ -183,15 +177,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                     <button
                       key={player.uuid}
                       class="lum-btn rounded-lum-2 cursor-pointer flex-row items-center gap-4 p-4 text-left"
-                      onClick$={() => {
-                        mapRef.value?.contentWindow?.postMessage(
-                          {
-                            type: 'teleportToPlayer',
-                            playerId: player.uuid,
-                          },
-                          '*'
-                        );
-                      }}
+                      onClick$={() => void setPosition(player.position)}
                     >
                       <span>
                         <img
@@ -388,72 +374,47 @@ export const MapOverlay = component$<MapOverlayProps>(
         </div>
         <div class="flex-1 lg:hidden"></div>
         <div class="flex w-full justify-center gap-2 lg:flex-1">
-          <div
-            class={{
-              'lum-card flex flex-row items-center gap-2 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
-              '-mt-10 opacity-0': !closed.value,
-              'pointer-events-auto': closed.value,
-            }}
-          >
-            <label for="x" class="pr-2 pl-3 text-xl font-bold text-red-300">
-              x
-            </label>
-            <input
-              id="x"
-              type="number"
-              class="lum-input rounded-lum-2 w-20 text-center"
-              value={mapStore.position.x}
-              onInput$={(e, el) => {
-                const value = parseFloat(el.value);
-                if (isNaN(value)) return;
-                void setPosition({ x: value });
+          {(['x', 'y', 'z'] as const).map((axis) => (
+            <div
+              key={axis}
+              class={{
+                'lum-card flex flex-row items-center gap-2 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
+                '-mt-10 opacity-0': !closed.value,
+                'pointer-events-auto': closed.value,
               }}
-            />
-          </div>
-          <div
-            class={{
-              'lum-card flex flex-row items-center gap-2 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
-              '-mt-10 opacity-0': !closed.value,
-              'pointer-events-auto': closed.value,
-            }}
-          >
-            <label for="y" class="pr-2 pl-3 text-xl font-bold text-green-300">
-              y
-            </label>
-            <input
-              id="y"
-              type="number"
-              class="lum-input rounded-lum-2 w-20 text-center"
-              value={mapStore.position.y}
-              onInput$={(e, el) => {
-                const value = parseFloat(el.value);
-                if (isNaN(value)) return;
-                void setPosition({ y: value });
-              }}
-            />
-          </div>
-          <div
-            class={{
-              'lum-card flex flex-row items-center gap-2 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
-              '-mt-10 opacity-0': !closed.value,
-              'pointer-events-auto': closed.value,
-            }}
-          >
-            <label for="z" class="pr-2 pl-3 text-xl font-bold text-blue-300">
-              z
-            </label>
-            <input
-              id="z"
-              type="number"
-              class="lum-input rounded-lum-2 w-20 text-center"
-              value={mapStore.position.z}
-              onInput$={(e, el) => {
-                const value = parseFloat(el.value);
-                if (isNaN(value)) return;
-                void setPosition({ z: value });
-              }}
-            />
-          </div>
+            >
+              <label
+                for={axis}
+                class={{
+                  'pr-2 pl-3 text-xl font-bold': true,
+                  'text-red-300': axis === 'x',
+                  'text-green-300': axis === 'y',
+                  'text-blue-300': axis === 'z',
+                }}
+              >
+                {axis}
+              </label>
+              <input
+                id={axis}
+                type="number"
+                class="lum-input rounded-lum-2 w-20 text-center"
+                readOnly={axis === 'y' && mapStore.viewMode !== 'free'}
+                title={
+                  axis === 'y'
+                    ? 'Height is adjustable in Free Flight'
+                    : undefined
+                }
+                value={mapStore.position[axis]}
+                onChange$={(_, el) => {
+                  if (Number.isFinite(el.valueAsNumber)) {
+                    void setPosition({ [axis]: el.valueAsNumber });
+                  } else {
+                    el.value = String(mapStore.position[axis]);
+                  }
+                }}
+              />
+            </div>
+          ))}
         </div>
         <div class="flex-1 lg:hidden"></div>
         <div class="flex w-full items-start justify-end gap-2 lg:w-auto lg:flex-1">
