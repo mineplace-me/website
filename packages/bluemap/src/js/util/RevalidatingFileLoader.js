@@ -282,11 +282,11 @@ export class RevalidatingFileLoader extends Loader {
                 }
             })
             .then((data) => {
-                // Add to cache only on HTTP success, so that we do not cache
-                // error response bodies as proper responses to requests.
-                Cache.add(`file:${url}`, data);
-
+                // Only the latest successful request may populate the shared cache.
+                // An earlier refresh can finish after a newer one for the same URL.
                 if (loading[url] === loadingEntry) {
+                    Cache.add(`file:${url}`, data);
+                    revalidatedUrls?.add(url);
                     delete loading[url];
                 }
 
