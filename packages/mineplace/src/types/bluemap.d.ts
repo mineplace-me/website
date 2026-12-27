@@ -3,6 +3,7 @@ export interface BlueMapBridgeApi {
   setPerspectiveView: (transition?: number, minDistance?: number) => void;
   setFlatView: (transition?: number, minDistance?: number) => void;
   setFreeFlight: (transition?: number, targetY?: number) => void;
+  getPlayers: () => import('./index').MapStore['players'];
   getMode: () => string | undefined;
   getPosition: () => { x?: number; y?: number; z?: number };
   setPosition: (position: { x?: number; y?: number; z?: number }) => void;

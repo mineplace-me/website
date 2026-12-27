@@ -45,6 +45,7 @@ async function load(el) {
       setPerspectiveView: (transition = 250, minDistance = 5) => bluemap.setPerspectiveView?.(transition, minDistance),
       setFlatView: (transition = 250, minDistance = 5) => bluemap.setFlatView?.(transition, minDistance),
       setFreeFlight: (transition = 250, targetY) => bluemap.setFreeFlight?.(transition, targetY),
+      getPlayers: () => bluemap.playerMarkerManager?.getPlayers() ?? [],
       getMode: () => bluemap.appState?.controls?.state,
       getPosition: () => ({ ...(bluemap.mapViewer?.controlsManager?.position || {}) }),
       setPosition: (position) => {
