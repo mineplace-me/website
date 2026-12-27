@@ -24,11 +24,12 @@
  */
 import { Vector2, Scene, Group } from 'three';
 import  { Tile } from './Tile.js';
-import {alert, dispatchEvent, hashTile} from '../util/Utils.js';
+import {dispatchEvent, hashTile} from '../util/Utils.js';
 import {TileMap} from "./TileMap.js";
 
 export class TileManager {
 
+    static maxConcurrentLoads = 8;
     static tileMapSize = 100;
     static tileMapHalfSize = TileManager.tileMapSize / 2;
 
@@ -57,6 +58,7 @@ export class TileManager {
 
         this.currentlyLoading = 0;
         this.loadTimeout = null;
+        this.pendingTiles = null;
 
         //map of loaded tiles
         this.tiles = new Map();
@@ -76,9 +78,10 @@ export class TileManager {
     loadAroundTile(x, z, viewDistanceX, viewDistanceZ) {
         this.unloaded = false;
 
-        let unloadTiles = false;
-        if (this.viewDistanceX > viewDistanceX || this.viewDistanceZ > viewDistanceZ) {
-            unloadTiles = true;
+        const moved = this.centerTile.x !== x || this.centerTile.y !== z;
+        const smaller = this.viewDistanceX > viewDistanceX || this.viewDistanceZ > viewDistanceZ;
+        if (moved || this.viewDistanceX !== viewDistanceX || this.viewDistanceZ !== viewDistanceZ) {
+            this.pendingTiles = null;
         }
 
         this.viewDistanceX = viewDistanceX;
@@ -89,7 +92,7 @@ export class TileManager {
             return;
         }
 
-        if (unloadTiles || this.centerTile.x !== x || this.centerTile.y !== z) {
+        if (smaller || moved) {
             this.centerTile.set(x, z);
             this.removeFarTiles();
 
@@ -124,6 +127,9 @@ export class TileManager {
     }
 
     removeAllTiles() {
+        clearTimeout(this.loadTimeout);
+        this.loadTimeout = null;
+        this.pendingTiles = null;
         this.tileMap.setAll(TileMap.EMPTY);
 
         this.tiles.forEach(tile => {
@@ -133,15 +139,37 @@ export class TileManager {
     }
 
     loadCloseTiles = () => {
-        if (this.unloaded) return;
-        if (!this.loadNextTile()) return;
+        clearTimeout(this.loadTimeout);
+        this.loadTimeout = null;
+        if (this.loadNextTile()) this.scheduleLoad();
+    }
 
-        if (this.loadTimeout) clearTimeout(this.loadTimeout);
+    scheduleLoad() {
+        if (this.unloaded || this.loadTimeout !== null || this.currentlyLoading >= TileManager.maxConcurrentLoads) return;
+        this.loadTimeout = setTimeout(this.loadCloseTiles, 0);
+    }
 
-        if (this.currentlyLoading < 8) {
-            this.loadTimeout = setTimeout(this.loadCloseTiles, 0);
-        } else {
-            this.loadTimeout = setTimeout(this.loadCloseTiles, 1000);
+    // Walk square rings from the center, clipping each side to the view rectangle.
+    // Each side includes its final corner and leaves its first to the previous side.
+    *tilesByDistance() {
+        const {x, y: z} = this.centerTile;
+        const width = this.viewDistanceX;
+        const height = this.viewDistanceZ;
+        yield [x, z];
+
+        for (let r = 1; r <= Math.max(width, height); r++) {
+            for (const direction of [1, -1]) {
+                if (r <= width) {
+                    for (let dz = Math.max(1 - r, -height); dz <= Math.min(r, height); dz++) {
+                        yield [x + direction * r, z + direction * dz];
+                    }
+                }
+                if (r <= height) {
+                    for (let dx = Math.max(1 - r, -width); dx <= Math.min(r, width); dx++) {
+                        yield [x - direction * dx, z + direction * r];
+                    }
+                }
+            }
         }
     }
 
@@ -149,26 +177,14 @@ export class TileManager {
      * @returns {boolean}
      */
     loadNextTile() {
-        if (this.unloaded) return false;
+        if (this.unloaded || this.viewDistanceX <= 0 || this.viewDistanceZ <= 0) return false;
+        if (this.currentlyLoading >= TileManager.maxConcurrentLoads) return false;
 
-        let x = 0;
-        let z = 0;
-        let d = 1;
-        let m = 1;
-
-        while (m < Math.max(this.viewDistanceX, this.viewDistanceZ) * 2 + 1) {
-            while (2 * x * d < m) {
-                if (this.tryLoadTile(this.centerTile.x + x, this.centerTile.y + z)) return true;
-                x = x + d;
-            }
-            while (2 * z * d < m) {
-                if (this.tryLoadTile(this.centerTile.x + x, this.centerTile.y + z)) return true;
-                z = z + d;
-            }
-            d = -1 * d;
-            m = m + 1;
+        this.pendingTiles ??= this.tilesByDistance();
+        let next;
+        while (!(next = this.pendingTiles.next()).done) {
+            if (this.tryLoadTile(...next.value)) return true;
         }
-
         return false;
     }
 
@@ -198,13 +214,11 @@ export class TileManager {
                     tileManager: this,
                     tile: tile
                 });
-
-                if (this.loadTimeout) clearTimeout(this.loadTimeout);
-                this.loadTimeout = setTimeout(this.loadCloseTiles, 0);
             })
             .catch(error => {})
             .finally(() => {
                 this.currentlyLoading--;
+                this.scheduleLoad();
             });
 
         return true;
