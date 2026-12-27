@@ -280,10 +280,9 @@ export const elementOffset = element => {
 export const deepEquals = (object1, object2) => {
     if (Object.is(object1, object2)) return true;
 
-    let type = typeof object1;
-    if (type !== typeof object2) return false;
-
-    if (type === 'number' || type === 'boolean' || type === 'string') return false;
+    if (object1 === null || object2 === null) return false;
+    if (typeof object1 !== 'object' || typeof object2 !== 'object') return false;
+    if (Array.isArray(object1) !== Array.isArray(object2)) return false;
 
     if (Array.isArray(object1)){
         let len = object1.length;
@@ -295,8 +294,10 @@ export const deepEquals = (object1, object2) => {
         return true;
     }
 
-    for (let property in object1) {
-        if (!object1.hasOwnProperty(property)) continue;
+    const keys = Object.keys(object1);
+    if (keys.length !== Object.keys(object2).length) return false;
+    for (const property of keys) {
+        if (!Object.prototype.hasOwnProperty.call(object2, property)) return false;
         if (!deepEquals(object1[property], object2[property])) return false;
     }
 
