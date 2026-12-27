@@ -44,6 +44,7 @@ export class MarkerManager {
         this.fileUrl = fileUrl;
         this.events = events;
         this.disposed = false;
+        this._updateVersion = 0;
 
         /** @type {NodeJS.Timeout} */
         this._updateInterval = null;
@@ -55,36 +56,44 @@ export class MarkerManager {
      * @param ms - interval in milliseconds
      */
     setAutoUpdateInterval(ms) {
-        if (this._updateInterval) clearTimeout(this._updateInterval);
-        if (ms > 0) {
-            let autoUpdate = () => {
-                if (this.disposed) return;
-                this.update()
-                    .then(success => {
-                        if (success) {
-                            this._updateInterval = setTimeout(autoUpdate, ms);
-                        } else {
-                            this._updateInterval = setTimeout(autoUpdate, Math.max(ms, 1000 * 15));
-                        }
-                    })
-                    .catch(e => {
-                        alert(this.events, e, "warning");
-                        this._updateInterval = setTimeout(autoUpdate, Math.max(ms, 1000 * 15));
-                    });
-            };
+        clearTimeout(this._updateInterval);
+        this._updateInterval = null;
+        if (this.disposed || !(ms > 0)) return;
 
-            this._updateInterval = setTimeout(autoUpdate, ms);
-        }
+        const autoUpdate = async () => {
+            const timer = this._updateInterval;
+            let success = false;
+            try {
+                success = await this.update();
+            } catch (e) {
+                alert(this.events, e, "warning");
+            }
+
+            // Disabling or changing the interval while awaiting the request
+            // transfers ownership of scheduling to the new timer.
+            if (timer !== this._updateInterval || this.disposed) return;
+            const delay = success ? ms : Math.max(ms, 15000);
+            this._updateInterval = setTimeout(autoUpdate, delay);
+        };
+
+        this._updateInterval = setTimeout(autoUpdate, ms);
     }
 
     /**
      * Loads the marker-file and updates all managed markers.
-     * @returns {Promise<object>} - A promise completing when the markers finished updating
+     * @returns {Promise<boolean>} - Whether the latest update succeeded
      */
-    update() {
-        return this.loadMarkerFile()
-            .then(markerFileData => this.updateFromData(markerFileData))
-            .catch(() => this.clear());
+    async update() {
+        if (this.disposed) return false;
+        const version = ++this._updateVersion;
+        try {
+            const data = await this.loadMarkerFile();
+            if (this.disposed || version !== this._updateVersion) return false;
+            return this.updateFromData(data);
+        } catch {
+            if (!this.disposed && version === this._updateVersion) this.clear();
+            return false;
+        }
     }
 
     /**
@@ -97,6 +106,7 @@ export class MarkerManager {
      * Stops automatic-updates and disposes all markersets and markers managed by this manager
      */
     dispose() {
+        if (this.disposed) return;
         this.disposed = true;
         this.setAutoUpdateInterval(0);
         this.clear();
