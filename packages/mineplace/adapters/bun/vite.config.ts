@@ -16,8 +16,8 @@ const configFn = extendConfig(baseConfig, () => {
       bunServerAdapter({
         ssg: {
           include: ["/*"],
-          // Exclude dynamic live data JSON endpoint & world asset proxy catch-all
-          exclude: ["/world/live/players.json"],
+          // A static snapshot would shadow the live handlers in Bun.
+          exclude: ["/world/live/players.json", "/world/live/markers.json"],
           origin: "https://mineplace.me",
         },
       }),
