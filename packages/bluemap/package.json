@@ -1,0 +1,28 @@
+{
+  "name": "bluemap",
+  "version": "0.0.0",
+  "description": "Bluemap website for Mineplace",
+  "exports": {
+    ".": "./dist/bluemap.umd.js"
+  },
+  "scripts": {
+    "dev": "vp dev --host",
+    "build": "vp build",
+    "preview": "vp preview",
+    "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs --fix --ignore-path .gitignore"
+  },
+  "dependencies": {
+    "hammerjs": "^2.0.8",
+    "hocon-parser": "^1.0.1",
+    "three": "^0.147.0",
+    "vue": "^3.2.45",
+    "vue-i18n": "^9.14.5"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "eslint": "~8.22.0",
+    "eslint-plugin-vue": "^9.3.0",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}
