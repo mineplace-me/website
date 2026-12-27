@@ -7,7 +7,7 @@ import {
   useStore,
   useVisibleTask$,
 } from '@qwik.dev/core';
-import { routeLoader$, routeAction$, z, zod$ } from '@qwik.dev/router';
+import { routeAction$, z, zod$ } from '@qwik.dev/router';
 import Box from 'lucide-icons-qwik/icons/Box';
 import Square from 'lucide-icons-qwik/icons/Square';
 import Rotate3D from 'lucide-icons-qwik/icons/Rotate3D';
@@ -17,7 +17,8 @@ import { Bluemap } from '~/components/Bluemap';
 import { HeroSection } from '~/components/HeroSection';
 import { MapOverlay } from '~/components/MapOverlay';
 import { StoreModal, packages } from '~/components/StoreModal';
-import type { MapStore, LeaderboardResponse } from '~/types';
+import type { MapStore } from '~/types';
+import { fetchLeaderboard } from '~/leaderboard';
 
 export const viewModeOptions: Record<string, any> = {
   flat: {
@@ -38,29 +39,9 @@ export const viewModeOptions: Record<string, any> = {
   },
 };
 
-export const useServerApi = routeLoader$(async () => {
-  try {
-    const url = 'https://api.mineplace.me/api/leaderboard';
-
-    const headers = new Headers();
-    headers.append('X-API-Key', 'abcd');
-
-    const response = await fetch(url, { headers });
-    if (!response.ok) {
-      console.error('Failed to fetch leaderboard data:', response.statusText);
-      throw new Error('Failed to fetch leaderboard data');
-    }
-
-    return response.json() as Promise<LeaderboardResponse>;
-  } catch (error) {
-    console.error('Failed to fetch leaderboard data:', error);
-    return {
-      data: { leaderboard: [], totalPlayers: 0 },
-      success: false,
-      timestamp: new Date().toISOString(),
-    };
-  }
-});
+export const useServerApi = routeAction$((_, { env }) =>
+  fetchLeaderboard(env.get('MINEPLACE_API_KEY'))
+);
 
 export const useCheckout = routeAction$(
   async (data, { env }) => {
@@ -233,7 +214,6 @@ export default component$(() => {
     // If it's already loaded before this runs
     if ((window as any).BlueMapBridge?.getSettings) syncFromBridge();
     console.log('loaded');
-    console.log('leaderboard info:', leaderboard.value);
 
     try {
       const players = await fetch(
@@ -273,6 +253,9 @@ export default component$(() => {
         setViewMode={setViewMode}
         viewModeOptions={viewModeOptions}
         CurrentViewMode={CurrentViewMode}
+        refreshLeaderboard$={async () => {
+          await leaderboard.submit({});
+        }}
       />
 
       <StoreModal
