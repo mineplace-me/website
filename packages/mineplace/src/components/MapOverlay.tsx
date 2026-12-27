@@ -9,6 +9,7 @@ import { Label, NumberInput, Toggle, SelectMenu } from '@luminescent/ui-qwik';
 import type { MapStore } from '~/types';
 import type { LeaderboardResponse } from '~/leaderboard';
 import { SocialButtons } from './HeroSection';
+import { applyNumericSetting, numericSettings } from '~/map-settings';
 
 const Mineplace = '/branding/icon.svg';
 
@@ -249,102 +250,36 @@ export const MapOverlay = component$<MapOverlayProps>(
               )}
               {mapStore.sidebar === 'settings' && (
                 <div class="flex flex-col gap-2">
-                  <Label label="High Resolution Render Distance">
-                    <NumberInput
-                      id="hiresDistance"
-                      class={{ 'w-20': true }}
-                      input
-                      value={mapStore.settings.hiresDistance}
-                      onIncrement$={() => {
-                        if (mapStore.settings.hiresDistance != null) {
-                          mapStore.settings.hiresDistance++;
-                          (window as any).BlueMapBridge?.setHiresDistance(
-                            mapStore.settings.hiresDistance
+                  {numericSettings(mapStore.settings).map((field) => (
+                    <Label key={field.key} label={field.label}>
+                      <NumberInput
+                        id={field.key}
+                        class={{ 'w-20': true }}
+                        input
+                        min={field.min}
+                        max={field.max}
+                        step={field.step}
+                        value={mapStore.settings[field.key]}
+                        disabled={mapStore.settings[field.key] == null}
+                        onInput$={(_, el) => {
+                          if (!el.validity.valid) return;
+                          applyNumericSetting(
+                            window.BlueMapBridge,
+                            mapStore.settings,
+                            field,
+                            el.valueAsNumber
                           );
-                        }
-                      }}
-                      onDecrement$={() => {
-                        if (mapStore.settings.hiresDistance != null) {
-                          mapStore.settings.hiresDistance--;
-                          (window as any).BlueMapBridge?.setHiresDistance(
-                            mapStore.settings.hiresDistance
-                          );
-                        }
-                      }}
-                    />
-                  </Label>
-                  <Label label="Low Resolution Render Distance">
-                    <NumberInput
-                      id="lowresDistance"
-                      class={{ 'w-20': true }}
-                      input
-                      value={mapStore.settings.lowresDistance}
-                      onIncrement$={() => {
-                        if (mapStore.settings.lowresDistance != null) {
-                          mapStore.settings.lowresDistance++;
-                          (window as any).BlueMapBridge?.setLowresDistance(
-                            mapStore.settings.lowresDistance
-                          );
-                        }
-                      }}
-                      onDecrement$={() => {
-                        if (mapStore.settings.lowresDistance != null) {
-                          mapStore.settings.lowresDistance--;
-                          (window as any).BlueMapBridge?.setLowresDistance(
-                            mapStore.settings.lowresDistance
-                          );
-                        }
-                      }}
-                    />
-                  </Label>
-                  <Label label="Mouse Sensitivity">
-                    <NumberInput
-                      id="mouseSensitivity"
-                      class={{ 'w-20': true }}
-                      input
-                      value={mapStore.settings.mouseSensitivity}
-                      onIncrement$={() => {
-                        if (mapStore.settings.mouseSensitivity != null) {
-                          mapStore.settings.mouseSensitivity++;
-                          (window as any).BlueMapBridge?.setMouseSensitivity(
-                            mapStore.settings.mouseSensitivity
-                          );
-                        }
-                      }}
-                      onDecrement$={() => {
-                        if (mapStore.settings.mouseSensitivity != null) {
-                          mapStore.settings.mouseSensitivity--;
-                          (window as any).BlueMapBridge?.setMouseSensitivity(
-                            mapStore.settings.mouseSensitivity
-                          );
-                        }
-                      }}
-                    />
-                  </Label>
-                  <Label label="Supersampling">
-                    <NumberInput
-                      id="superSampling"
-                      class={{ 'w-20': true }}
-                      input
-                      value={mapStore.settings.superSampling}
-                      onIncrement$={() => {
-                        if (mapStore.settings.superSampling != null) {
-                          mapStore.settings.superSampling++;
-                          (window as any).BlueMapBridge?.setSuperSampling(
-                            mapStore.settings.superSampling
-                          );
-                        }
-                      }}
-                      onDecrement$={() => {
-                        if (mapStore.settings.superSampling != null) {
-                          mapStore.settings.superSampling--;
-                          (window as any).BlueMapBridge?.setSuperSampling(
-                            mapStore.settings.superSampling
-                          );
-                        }
-                      }}
-                    />
-                  </Label>
+                        }}
+                        onChange$={(_, el) => {
+                          if (!el.validity.valid || el.value === '') {
+                            el.value = String(
+                              mapStore.settings[field.key] ?? ''
+                            );
+                          }
+                        }}
+                      />
+                    </Label>
+                  ))}
                   <Toggle
                     id="pauseTileLoading"
                     checked={mapStore.settings.pauseTileLoading}

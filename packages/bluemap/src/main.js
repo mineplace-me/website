@@ -55,7 +55,7 @@ async function load(el) {
         manager.position.set(x, y, z);
       },
       updateMap: () => bluemap.updateMap?.(),
-      setSuperSampling: (v) => { bluemap.mapViewer.data.superSampling = v; bluemap.mapViewer.redraw(); bluemap.saveUserSettings(); },
+      setSuperSampling: (v) => { bluemap.mapViewer.superSampling = v; bluemap.saveUserSettings(); },
       setHiresDistance: (v) => { bluemap.mapViewer.data.loadedHiresViewDistance = v; bluemap.mapViewer.updateLoadedMapArea(); bluemap.saveUserSettings(); },
       setLowresDistance: (v) => { bluemap.mapViewer.data.loadedLowresViewDistance = v; bluemap.mapViewer.updateLoadedMapArea(); bluemap.saveUserSettings(); },
       setMouseSensitivity: (v) => { bluemap.appState.controls.mouseSensitivity = v; bluemap.updateControlsSettings(); bluemap.saveUserSettings(); },
@@ -66,6 +66,10 @@ async function load(el) {
       setSunlightStrength: (v) => { bluemap.mapViewer.data.uniforms.sunlightStrength.value = v; bluemap.mapViewer.redraw(); },
       cycleSunlightStrength: () => { const cur = bluemap.mapViewer.data.uniforms.sunlightStrength.value; const next = cur >= 1 ? 0 : Math.min(1, +(cur + 0.1).toFixed(2)); bluemap.mapViewer.data.uniforms.sunlightStrength.value = next; bluemap.mapViewer.redraw(); },
       getSettings: () => ({
+        hiresSliderMin: bluemap.settings?.hiresSliderMin,
+        hiresSliderMax: bluemap.settings?.hiresSliderMax,
+        lowresSliderMin: bluemap.settings?.lowresSliderMin,
+        lowresSliderMax: bluemap.settings?.lowresSliderMax,
         superSampling: bluemap.mapViewer.data.superSampling,
         hiresDistance: bluemap.mapViewer.data.loadedHiresViewDistance,
         lowresDistance: bluemap.mapViewer.data.loadedLowresViewDistance,

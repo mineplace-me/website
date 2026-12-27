@@ -184,19 +184,10 @@ export default component$(() => {
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async () => {
     const syncFromBridge = () => {
-      const bridge = (window as any).BlueMapBridge;
-      if (!bridge || !bridge.getSettings) return;
+      const bridge = window.BlueMapBridge;
+      if (!bridge) return;
       try {
-        const s = bridge.getSettings();
-        mapStore.settings.superSampling = s.superSampling;
-        mapStore.settings.hiresDistance = s.hiresDistance;
-        mapStore.settings.lowresDistance = s.lowresDistance;
-        mapStore.settings.mouseSensitivity = s.mouseSensitivity;
-        mapStore.settings.invertMouse = s.invertMouse;
-        mapStore.settings.pauseTileLoading = s.pauseTileLoading;
-        mapStore.settings.showChunkBorders = s.showChunkBorders;
-        mapStore.settings.showDebug = s.showDebug;
-        mapStore.settings.sunlightStrength = s.sunlightStrength;
+        Object.assign(mapStore.settings, bridge.getSettings());
       } catch (e) {
         console.warn('Failed syncing settings from BlueMapBridge:', e);
       }
@@ -204,7 +195,7 @@ export default component$(() => {
 
     window.addEventListener('bluemap:ready', syncFromBridge, { once: true });
     // If it's already loaded before this runs
-    if ((window as any).BlueMapBridge?.getSettings) syncFromBridge();
+    syncFromBridge();
     console.log('loaded');
 
     try {

@@ -1,3 +1,5 @@
+import type { BlueMapBridgeApi } from './bluemap';
+
 export type LeaderboardResponse = {
   data: LeaderboardData;
   success: boolean;
@@ -30,16 +32,6 @@ export type MapStore = {
     position: { x: number; y: number; z: number };
     rotation: { pitch: number; yaw: number; roll: number };
   }[];
-  settings: Partial<{
-    hiresDistance: number;
-    lowresDistance: number;
-    sunlightStrength: number;
-    pauseTileLoading: boolean;
-    invertMouse: boolean;
-    mouseSensitivity: number;
-    showChunkBorders: boolean;
-    showDebug: boolean;
-    superSampling: number;
-  }>;
+  settings: Partial<ReturnType<BlueMapBridgeApi['getSettings']>>;
   sidebar: 'player' | 'settings' | 'leaderboard' | null;
 };

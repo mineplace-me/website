@@ -647,11 +647,17 @@ export class BlueMapApp {
             this.mapViewer.clearTileCache();
         }
 
-        this.mapViewer.superSampling = this.loadUserSetting("superSampling", this.mapViewer.data.superSampling);
-        this.mapViewer.data.loadedHiresViewDistance = this.loadUserSetting("hiresViewDistance", this.mapViewer.data.loadedHiresViewDistance);
-        this.mapViewer.data.loadedLowresViewDistance = this.loadUserSetting("lowresViewDistance", this.mapViewer.data.loadedLowresViewDistance);
+        // Older overlay controls could persist zero resolution or negative distances.
+        const loadNumber = (key, fallback, min, max) => {
+            const value = this.loadUserSetting(key, fallback);
+            return Number.isFinite(value) && value >= min && value <= max ? value : fallback;
+        };
+        const {hiresSliderMin, hiresSliderMax, lowresSliderMin, lowresSliderMax} = this.settings;
+        this.mapViewer.superSampling = loadNumber("superSampling", this.mapViewer.data.superSampling, 0.5, 2);
+        this.mapViewer.data.loadedHiresViewDistance = loadNumber("hiresViewDistance", this.mapViewer.data.loadedHiresViewDistance, hiresSliderMin, hiresSliderMax);
+        this.mapViewer.data.loadedLowresViewDistance = loadNumber("lowresViewDistance", this.mapViewer.data.loadedLowresViewDistance, lowresSliderMin, lowresSliderMax);
         this.mapViewer.updateLoadedMapArea();
-        this.appState.controls.mouseSensitivity = this.loadUserSetting("mouseSensitivity", this.appState.controls.mouseSensitivity);
+        this.appState.controls.mouseSensitivity = loadNumber("mouseSensitivity", this.appState.controls.mouseSensitivity, 0.1, 5);
         this.appState.controls.invertMouse = this.loadUserSetting("invertMouse", this.appState.controls.invertMouse);
         this.appState.controls.pauseTileLoading = this.loadUserSetting("pauseTileLoading", this.appState.controls.pauseTileLoading);
         this.appState.controls.showZoomButtons = this.loadUserSetting("showZoomButtons", this.appState.controls.showZoomButtons);

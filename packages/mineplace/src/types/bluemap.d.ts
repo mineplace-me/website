@@ -18,6 +18,10 @@ export interface BlueMapBridgeApi {
   setSunlightStrength: (v: number) => void;
   cycleSunlightStrength: () => void;
   getSettings: () => {
+    hiresSliderMin?: number;
+    hiresSliderMax?: number;
+    lowresSliderMin?: number;
+    lowresSliderMax?: number;
     superSampling: number;
     hiresDistance: number;
     lowresDistance: number;
