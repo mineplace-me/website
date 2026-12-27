@@ -3,8 +3,9 @@ import {
   Signal,
   type QRL,
   useSignal,
-  useVisibleTask$,
+  useComputed$,
 } from '@qwik.dev/core';
+import { useDialogTransition } from './dialog';
 import Network from 'lucide-icons-qwik/icons/Network';
 import Scale from 'lucide-icons-qwik/icons/Scale';
 import Map from 'lucide-icons-qwik/icons/Map';
@@ -74,52 +75,14 @@ export const HeroSection = component$<HeroSectionProps>(
     const dialogRef = useSignal<HTMLDialogElement>();
     const isVisible = useSignal(false);
 
-    useVisibleTask$(({ track, cleanup }) => {
-      const isClosed = track(() => closed.value);
-      const open = !isClosed;
-
-      if (open) {
-        if (!dialogRef.value?.open) dialogRef.value?.showModal();
-        requestAnimationFrame(() => {
-          isVisible.value = true;
-        });
-      } else {
-        isVisible.value = false;
-        setTimeout(() => {
-          if (closed.value) dialogRef.value?.close();
-        }, 300);
-      }
-
-      const dialogEl = dialogRef.value;
-      if (dialogEl) {
-        const stopKeyEvents = (e: KeyboardEvent) => {
-          if (e.key !== 'Escape') {
-            e.stopPropagation();
-          }
-        };
-        dialogEl.addEventListener('keydown', stopKeyEvents, true);
-        dialogEl.addEventListener('keyup', stopKeyEvents, true);
-        dialogEl.addEventListener('keypress', stopKeyEvents, true);
-
-        cleanup(() => {
-          dialogEl.removeEventListener('keydown', stopKeyEvents, true);
-          dialogEl.removeEventListener('keyup', stopKeyEvents, true);
-          dialogEl.removeEventListener('keypress', stopKeyEvents, true);
-        });
-      }
-    });
+    const isOpen = useComputed$(() => !closed.value);
+    useDialogTransition(dialogRef, isVisible, isOpen);
 
     return (
       <dialog
         ref={dialogRef}
-        onCancel$={(e) => {
-          e.preventDefault();
-          // Native escape should not close HeroSection unless they click "Open Map".
-          // But if they want to close it with escape, we can allow it:
-          // closed.value = true;
-          // setViewMode('flat');
-          // Let's just prevent escape since HeroSection requires pressing the open map button
-          // or actually, pressing escape to close menu is fine.
+        preventdefault:cancel
+        onCancel$={() => {
           closed.value = true;
         }}
         class={{
