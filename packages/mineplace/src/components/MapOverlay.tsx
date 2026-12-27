@@ -4,6 +4,7 @@ import Users from 'lucide-icons-qwik/icons/Users';
 import type { usePlayerSearch } from '~/player-search';
 import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import Settings from 'lucide-icons-qwik/icons/Settings';
+import { MapLink } from './MapLink';
 import Sun from 'lucide-icons-qwik/icons/Sun';
 import RefreshCcw from 'lucide-icons-qwik/icons/RefreshCcw';
 import { Label, NumberInput, Toggle, SelectMenu } from '@luminescent/ui-qwik';
@@ -164,6 +165,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                 >
                   <RefreshCcw size={24} />
                 </button>
+                <MapLink />
               </div>
             </div>
             <div

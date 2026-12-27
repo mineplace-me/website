@@ -18,6 +18,7 @@ export interface BlueMapBridgeApi {
   setDebug: (flag: boolean) => void;
   setSunlightStrength: (v: number) => void;
   cycleSunlightStrength: () => void;
+  getViewHash: () => string | null;
   getSettings: () => {
     hiresSliderMin?: number;
     hiresSliderMax?: number;

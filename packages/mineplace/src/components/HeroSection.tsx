@@ -116,11 +116,11 @@ export const SocialButtons = component$(() => (
 export type HeroSectionProps = {
   closed: Signal<boolean>;
   storeModalOpen: Signal<boolean>;
-  setViewMode: QRL<(mode: 'flat' | 'perspective' | 'free') => void>;
+  onOpenMap$: QRL<() => void>;
 };
 
 export const HeroSection = component$<HeroSectionProps>(
-  ({ closed, storeModalOpen, setViewMode }) => {
+  ({ closed, storeModalOpen, onOpenMap$ }) => {
     const dialogRef = useSignal<HTMLDialogElement>();
     const isVisible = useSignal(false);
 
@@ -238,10 +238,7 @@ export const HeroSection = component$<HeroSectionProps>(
           <div class="mx-auto my-6 flex flex-col gap-4 sm:flex-row">
             <button
               class="lum-btn lum-btn-p-4 rounded-lum-2 lum-grad-bg-gray-500 hover:lum-grad-bg-gray-400"
-              onClick$={() => {
-                closed.value = !closed.value;
-                void setViewMode('flat');
-              }}
+              onClick$={onOpenMap$}
             >
               <Map size={24} />
               Open Map
