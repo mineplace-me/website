@@ -6,6 +6,7 @@
 @plugin "@anuragroy/tailwindcss-animate";
 
 @source "../../../node_modules/@luminescent/ui-qwik";
+@source "../node_modules/@luminescent/ui-qwik";
 
 @theme {
   --lum-default-alpha: 70;
