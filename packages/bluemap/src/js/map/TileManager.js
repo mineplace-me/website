@@ -210,7 +210,8 @@ export class TileManager {
         this.tiles.set(tileHash, tile);
         tile.load(this.tileLoader)
             .then(() => {
-                dispatchEvent(this.events, "bluemapTileLoaded", {
+                // Tile.load also resolves for missing or discarded models.
+                if (tile.loaded) dispatchEvent(this.events, "bluemapTileLoaded", {
                     tileManager: this,
                     tile: tile
                 });
