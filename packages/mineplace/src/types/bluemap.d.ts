@@ -5,6 +5,7 @@ export interface BlueMapBridgeApi {
   setFreeFlight: (transition?: number, targetY?: number) => void;
   getMode: () => string | undefined;
   getPosition: () => { x?: number; y?: number; z?: number };
+  setPosition: (position: { x?: number; y?: number; z?: number }) => void;
   updateMap: () => void;
   setSuperSampling: (v: number) => void;
   setHiresDistance: (v: number) => void;

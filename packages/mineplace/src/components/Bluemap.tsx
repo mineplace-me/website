@@ -14,7 +14,7 @@ export const Bluemap = component$((props: any) => {
       window.BlueMapBridge?.setFreeFlight(t, y);
   }
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(async () => {
+  useVisibleTask$(async ({ cleanup }) => {
     try {
       // Load the BlueMap UMD file
       await import('bluemap');
@@ -42,22 +42,32 @@ export const Bluemap = component$((props: any) => {
         return;
       }
 
-      console.log('Loading BlueMap into container:', container);
+      const syncCamera = () => {
+        const mode = window.BlueMapBridge?.getMode();
+        if (mode === 'flat' || mode === 'perspective' || mode === 'free') {
+          if (mode !== mapStore.viewMode) mapStore.viewMode = mode;
+        }
 
+        // In map views the camera is offset from the block being targeted.
+        const position = window.BlueMapBridge?.getPosition();
+        if (position?.x == null || position.y == null || position.z == null)
+          return;
+        const x = Math.round(position.x);
+        const y = Math.round(position.y);
+        const z = Math.round(position.z);
+        const current = mapStore.position;
+        if (x !== current.x || y !== current.y || z !== current.z) {
+          mapStore.position = { x, y, z };
+        }
+      };
+
+      mapContainer.addEventListener('bluemapCameraMoved', syncCamera);
+      cleanup(() => {
+        mapContainer.removeEventListener('bluemapCameraMoved', syncCamera);
+      });
       try {
         await load(container);
-        console.log('BlueMap loaded successfully!');
-
-        // Listen to BlueMap events and update store
-        mapContainer.addEventListener('bluemapCameraMoved', (event: any) => {
-          // round position values
-          const { x, y, z } = event.detail.camera.position;
-          mapStore.position = {
-            x: Math.round(x),
-            y: Math.round(y),
-            z: Math.round(z),
-          };
-        });
+        syncCamera();
       } catch (e) {
         console.error('Bluemap mount failed!', e);
       }
