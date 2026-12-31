@@ -64,15 +64,16 @@ export const packages: Package[] = [
 export type StoreModalProps = {
   isOpen: Signal<boolean>;
   username: Signal<string>;
-  isSubmitting: Signal<boolean>;
-  selectedPackageId: Signal<string | null>;
   checkoutAction: ReturnType<typeof useCheckout>;
 };
 
 export const StoreModal = component$<StoreModalProps>(
-  ({ isOpen, username, isSubmitting, selectedPackageId, checkoutAction }) => {
+  ({ isOpen, username, checkoutAction }) => {
     const dialogRef = useSignal<HTMLDialogElement>();
     const isVisible = useSignal(false);
+    const submitting = checkoutAction.isRunning;
+    const selectedPackageId = checkoutAction.formData?.get('packageId');
+    const disabled = username.value.length < 3 || submitting;
 
     useDialogTransition(dialogRef, isVisible, isOpen);
 
@@ -129,6 +130,7 @@ export const StoreModal = component$<StoreModalProps>(
                 id="store-username"
                 type="text"
                 placeholder="Notch"
+                maxLength={16}
                 class="lum-input rounded-lum-2 w-full text-lg"
                 value={username.value}
                 onInput$={(e, el) => (username.value = el.value)}
@@ -148,7 +150,7 @@ export const StoreModal = component$<StoreModalProps>(
             </button>
           </div>
 
-          {checkoutAction.value?.success === false && (
+          {!submitting && checkoutAction.value?.success === false && (
             <div class="rounded-lum-2 mb-8 flex items-center justify-center border-2 border-red-500/50 bg-red-500/20 p-4 text-red-200">
               {checkoutAction.value.message}
             </div>
@@ -161,9 +163,9 @@ export const StoreModal = component$<StoreModalProps>(
                 class={{
                   'lum-card group relative flex flex-col p-6 transition-all duration-300 hover:-translate-y-2': true,
                   'border-2 border-transparent hover:border-emerald-500/50':
-                    selectedPackageId.value !== pkg.id,
+                    selectedPackageId !== pkg.id,
                   'border-2 border-emerald-500 shadow-[0_0_30px_rgba(16,185,129,0.2)]':
-                    selectedPackageId.value === pkg.id,
+                    selectedPackageId === pkg.id,
                   'overflow-hidden': true,
                 }}
               >
@@ -193,7 +195,14 @@ export const StoreModal = component$<StoreModalProps>(
                     </span>
                   </div>
                   <div class="mt-auto pt-6">
-                    <Form action={checkoutAction}>
+                    <Form
+                      action={checkoutAction}
+                      onSubmitCompleted$={({ detail }) => {
+                        if (detail.value?.success && detail.value.checkoutUrl) {
+                          window.location.assign(detail.value.checkoutUrl);
+                        }
+                      }}
+                    >
                       <input
                         type="hidden"
                         name="username"
@@ -205,24 +214,13 @@ export const StoreModal = component$<StoreModalProps>(
                         class={{
                           'lum-btn rounded-lum-2 w-full p-4 text-lg font-bold transition-all': true,
                           'lum-grad-bg-gray-600 cursor-not-allowed opacity-50':
-                            username.value.length < 3 || isSubmitting.value,
+                            disabled,
                           'lum-grad-bg-emerald-600 hover:lum-grad-bg-emerald-500':
-                            username.value.length >= 3 && !isSubmitting.value,
+                            !disabled,
                         }}
-                        disabled={
-                          username.value.length < 3 || isSubmitting.value
-                        }
-                        onClick$={(e) => {
-                          if (username.value.length < 3) {
-                            e.preventDefault();
-                            return;
-                          }
-                          selectedPackageId.value = pkg.id;
-                          isSubmitting.value = true;
-                        }}
+                        disabled={disabled}
                       >
-                        {isSubmitting.value &&
-                        selectedPackageId.value === pkg.id
+                        {submitting && selectedPackageId === pkg.id
                           ? 'Processing...'
                           : `Purchase for $${pkg.price}`}
                       </button>
@@ -232,14 +230,6 @@ export const StoreModal = component$<StoreModalProps>(
               </div>
             ))}
           </div>
-
-          {/* Render redirect when checkout is successful */}
-          {checkoutAction.value?.success &&
-            checkoutAction.value.checkoutUrl && (
-              <script
-                dangerouslySetInnerHTML={`window.location.href = "${checkoutAction.value.checkoutUrl}";`}
-              />
-            )}
         </div>
       </dialog>
     );

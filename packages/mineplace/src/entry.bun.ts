@@ -14,6 +14,7 @@ import { staticCacheControl } from './static-cache';
 
 // Create the Qwik Router Bun middleware
 const { router, notFound, staticFile } = createQwikRouter({
+  getClientConn: (request) => ({ ip: server.requestIP(request)?.address }),
   render,
   // Apply cache headers below once we know whether the asset exists.
 });
@@ -23,7 +24,7 @@ const port = Number(Bun.env.PORT ?? 3000);
 
 console.log(`Server started: http://localhost:${port}/`);
 
-Bun.serve({
+const server = Bun.serve({
   async fetch(request: Request) {
     const staticResponse = await staticFile(request);
     if (staticResponse) {
