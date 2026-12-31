@@ -79,12 +79,13 @@ export const StoreModal = component$<StoreModalProps>(
     return (
       <dialog
         ref={dialogRef}
+        aria-labelledby="store-title"
         preventdefault:cancel
         onCancel$={() => {
           isOpen.value = false;
         }}
         class={{
-          'text-lum-text m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 transition-all duration-300 outline-none lg:p-8': true,
+          'text-lum-text m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 transition-all duration-300 outline-none open:flex lg:p-8': true,
           'pointer-events-none scale-95 opacity-0 backdrop:opacity-0':
             !isVisible.value,
           'scale-100 opacity-100 backdrop:opacity-100': isVisible.value,
@@ -105,7 +106,10 @@ export const StoreModal = component$<StoreModalProps>(
                 class="h-16 w-16"
               />
               <div>
-                <h1 class="flex items-center gap-3 text-4xl font-bold lg:text-5xl">
+                <h1
+                  id="store-title"
+                  class="flex items-center gap-3 text-4xl font-bold lg:text-5xl"
+                >
                   Store
                 </h1>
                 <p class="text-lum-text-secondary mt-1 text-lg">
@@ -136,6 +140,7 @@ export const StoreModal = component$<StoreModalProps>(
               )}
             </div>{' '}
             <button
+              aria-label="Close store"
               onClick$={() => (isOpen.value = false)}
               class="lum-btn lum-bg-transparent mb-auto rounded-full p-2 hover:bg-gray-800"
             >

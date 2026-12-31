@@ -32,7 +32,6 @@ beforeAll(async () => {
 
 afterAll(() => {
   vi.unstubAllGlobals();
-  delete String.prototype.includesCI;
 });
 
 it("moves only the edited axis and releases any followed player", () => {

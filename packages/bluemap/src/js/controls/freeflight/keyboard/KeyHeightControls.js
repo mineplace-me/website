@@ -23,108 +23,75 @@
  * THE SOFTWARE.
  */
 
-import {MathUtils} from "three";
-import {KeyCombination} from "../../KeyCombination";
+import { MathUtils } from "three";
+import { KeyCombination } from "../../KeyCombination";
+import { KeyboardControls } from "../../KeyboardControls";
 
-export class KeyHeightControls {
+export class KeyHeightControls extends KeyboardControls {
+  static KEYS = {
+    UP: [new KeyCombination("Space"), new KeyCombination("PageUp")],
+    DOWN: [
+      new KeyCombination("ShiftLeft"),
+      new KeyCombination("ShiftRight"),
+      new KeyCombination("PageDown"),
+    ],
+  };
 
-    static KEYS = {
-        UP: [
-            new KeyCombination("Space"),
-            new KeyCombination("PageUp")
-        ],
-        DOWN: [
-            new KeyCombination("ShiftLeft"),
-            new KeyCombination("ShiftRight"),
-            new KeyCombination("PageDown")
-        ],
+  deltaY = 0;
+
+  up = false;
+  down = false;
+
+  /**
+   * @param delta {number}
+   * @param _map {Map}
+   */
+  update(delta, _map) {
+    if (this.up) this.deltaY += 1;
+    if (this.down) this.deltaY -= 1;
+
+    if (this.deltaY === 0) return;
+
+    let smoothing = this.stiffness / (16.666 / delta);
+    smoothing = MathUtils.clamp(smoothing, 0, 1);
+
+    this.manager.position.y += this.deltaY * smoothing * this.speed * delta * 0.06;
+
+    this.deltaY *= 1 - smoothing;
+    if (Math.abs(this.deltaY) < 0.0001) {
+      this.deltaY = 0;
     }
+  }
 
-    /**
-     * @param target {EventTarget}
-     * @param speed {number}
-     * @param stiffness {number}
-     */
-    constructor(target, speed, stiffness) {
-        this.target = target;
-        this.manager = null;
-
-        this.deltaY = 0;
-
-        this.up = false;
-        this.down = false;
-
-        this.speed = speed;
-        this.stiffness = stiffness;
+  /**
+   * @param evt {KeyboardEvent}
+   */
+  onKeyDown = (evt) => {
+    if (evt.altKey) return;
+    if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.UP)) {
+      this.up = true;
+      evt.preventDefault();
+    } else if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.DOWN)) {
+      this.down = true;
+      evt.preventDefault();
     }
+  };
 
-    /**
-     * @param manager {ControlsManager}
-     */
-    start(manager) {
-        this.manager = manager;
-
-        window.addEventListener("keydown", this.onKeyDown);
-        window.addEventListener("keyup", this.onKeyUp);
-        window.addEventListener("blur", this.onStop)
+  /**
+   * @param evt {KeyboardEvent}
+   */
+  onKeyUp = (evt) => {
+    if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.UP)) {
+      this.up = false;
     }
-
-    stop() {
-        window.removeEventListener("keydown", this.onKeyDown);
-        window.removeEventListener("keyup", this.onKeyUp);
-        window.removeEventListener("blur", this.onStop)
+    if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.DOWN)) {
+      this.down = false;
     }
+  };
 
-    /**
-     * @param delta {number}
-     * @param map {Map}
-     */
-    update(delta, map) {
-        if (this.up) this.deltaY += 1;
-        if (this.down) this.deltaY -= 1;
-
-        if (this.deltaY === 0) return;
-
-        let smoothing = this.stiffness / (16.666 / delta);
-        smoothing = MathUtils.clamp(smoothing, 0, 1);
-
-        this.manager.position.y += this.deltaY * smoothing * this.speed * delta * 0.06;
-
-        this.deltaY *= 1 - smoothing;
-        if (Math.abs(this.deltaY) < 0.0001) {
-            this.deltaY = 0;
-        }
-    }
-
-    /**
-     * @param evt {KeyboardEvent}
-     */
-    onKeyDown = evt => {
-        if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.UP)){
-            this.up = true;
-            evt.preventDefault();
-        }
-        else if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.DOWN)){
-            this.down = true;
-            evt.preventDefault();
-        }
-    }
-
-    /**
-     * @param evt {KeyboardEvent}
-     */
-    onKeyUp = evt => {
-        if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.UP)){
-            this.up = false;
-        }
-        if (KeyCombination.oneUp(evt, ...KeyHeightControls.KEYS.DOWN)){
-            this.down = false;
-        }
-    }
-
-    onStop = evt => {
-        this.up = false;
-        this.down = false;
-    }
-
+  onStop = () => {
+    this.deltaY = 0;
+    this.up = false;
+    this.down = false;
+  };
 }

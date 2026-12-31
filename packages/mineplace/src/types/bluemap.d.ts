@@ -38,6 +38,15 @@ export interface BlueMapBridgeApi {
 
 declare global {
   interface Window {
+    BlueMapModule?: {
+      load: (
+        element: HTMLElement,
+        options?: { mapContainer?: HTMLElement; signal?: AbortSignal }
+      ) => Promise<(() => void) | undefined>;
+    };
     BlueMapBridge?: BlueMapBridgeApi;
+    bluemapSetFree?: BlueMapBridgeApi['setFreeFlight'];
+    bluemapSetFlat?: BlueMapBridgeApi['setFlatView'];
+    bluemapSetPerspective?: BlueMapBridgeApi['setPerspectiveView'];
   }
 }

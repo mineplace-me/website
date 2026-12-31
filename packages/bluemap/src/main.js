@@ -23,31 +23,60 @@
  * THE SOFTWARE.
  */
 
-import { createApp } from 'vue';
-import App from './App.vue';
+import { createApp } from "vue";
+import App from "./App.vue";
 import * as BlueMap from "./js/BlueMap";
 import { BlueMapApp } from "./js/BlueMapApp";
 import { i18nModule, loadLanguageSettings } from "./i18n";
 
-// utils
-String.prototype.includesCI = function (val) {
-  return this.toLowerCase().includes(val.toLowerCase());
-}
+// The page exposes one global bridge. A navigation may start a replacement
+// while the previous instance is still waiting for settings or map data.
+let activeDispose;
 
-// bluemap app
-async function load(el) {
+async function load(el, { signal, mapContainer = document.getElementById("map-container") } = {}) {
+  if (signal?.aborted) return;
+  activeDispose?.();
+  let bluemap;
+  let vue;
+  let mounted = false;
+  const lifetime = new AbortController();
+  const previousLanguage = document.documentElement?.lang;
+  function dispose() {
+    if (lifetime.signal.aborted) return;
+    lifetime.abort();
+    signal?.removeEventListener("abort", dispose);
+    if (activeDispose === dispose) activeDispose = undefined;
+    if (bluemap && window.bluemap === bluemap) {
+      if (previousLanguage !== undefined) document.documentElement.lang = previousLanguage;
+      delete window.bluemapSetFree;
+      delete window.bluemapSetFlat;
+      delete window.bluemapSetPerspective;
+      delete window.bluemap;
+      delete window.BlueMapBridge;
+      delete window.BlueMap;
+    }
+    try {
+      if (mounted) vue.unmount();
+    } finally {
+      bluemap?.dispose();
+    }
+  }
+  activeDispose = dispose;
+  signal?.addEventListener("abort", dispose, { once: true });
   try {
-    const bluemap = new BlueMapApp(document.getElementById("map-container"));
+    bluemap = new BlueMapApp(mapContainer);
     window.bluemap = bluemap;
     window.BlueMap = BlueMap;
 
     window.BlueMapBridge = {
-      setPerspectiveView: (transition = 250, minDistance = 5) => bluemap.setPerspectiveView?.(transition, minDistance),
-      setFlatView: (transition = 250, minDistance = 5) => bluemap.setFlatView?.(transition, minDistance),
+      setPerspectiveView: (transition = 250, minDistance = 5) =>
+        bluemap.setPerspectiveView?.(transition, minDistance),
+      setFlatView: (transition = 250, minDistance = 5) =>
+        bluemap.setFlatView?.(transition, minDistance),
       setFreeFlight: (transition = 250, targetY) => bluemap.setFreeFlight?.(transition, targetY),
       getPlayers: () => bluemap.playerMarkerManager?.getPlayers() ?? [],
       getMode: () => bluemap.appState?.controls?.state,
-      getPosition: () => ({ ...(bluemap.mapViewer?.controlsManager?.position || {}) }),
+      getPosition: () => ({ ...bluemap.mapViewer?.controlsManager?.position }),
       setPosition: (position) => {
         const manager = bluemap.mapViewer.controlsManager;
         const { x = manager.position.x, y = manager.position.y, z = manager.position.z } = position;
@@ -56,17 +85,54 @@ async function load(el) {
         manager.position.set(x, y, z);
       },
       updateMap: () => bluemap.updateMap?.(),
-      setSuperSampling: (v) => { bluemap.mapViewer.superSampling = v; bluemap.saveUserSettings(); },
-      setHiresDistance: (v) => { bluemap.mapViewer.data.loadedHiresViewDistance = v; bluemap.mapViewer.updateLoadedMapArea(); bluemap.saveUserSettings(); },
-      setLowresDistance: (v) => { bluemap.mapViewer.data.loadedLowresViewDistance = v; bluemap.mapViewer.updateLoadedMapArea(); bluemap.saveUserSettings(); },
-      setMouseSensitivity: (v) => { bluemap.appState.controls.mouseSensitivity = v; bluemap.updateControlsSettings(); bluemap.saveUserSettings(); },
-      setInvertMouse: (flag) => { bluemap.appState.controls.invertMouse = flag; bluemap.updateControlsSettings(); bluemap.saveUserSettings(); },
-      setPauseTileLoading: (flag) => { bluemap.appState.controls.pauseTileLoading = flag; bluemap.saveUserSettings(); },
-      setChunkBorders: (flag) => { bluemap.setChunkBorders(flag); bluemap.saveUserSettings(); },
-      setDebug: (flag) => { bluemap.setDebug(flag); bluemap.saveUserSettings(); },
-      setSunlightStrength: (v) => { bluemap.mapViewer.data.uniforms.sunlightStrength.value = v; bluemap.mapViewer.redraw(); },
-      cycleSunlightStrength: () => { const cur = bluemap.mapViewer.data.uniforms.sunlightStrength.value; const next = cur >= 1 ? 0 : Math.min(1, +(cur + 0.1).toFixed(2)); bluemap.mapViewer.data.uniforms.sunlightStrength.value = next; bluemap.mapViewer.redraw(); },
-      getViewHash: () => bluemap.mapViewer.data.mapState === "loaded" ? bluemap.getViewHash() : null,
+      setSuperSampling: (v) => {
+        bluemap.mapViewer.superSampling = v;
+        bluemap.saveUserSettings();
+      },
+      setHiresDistance: (v) => {
+        bluemap.mapViewer.data.loadedHiresViewDistance = v;
+        bluemap.mapViewer.updateLoadedMapArea();
+        bluemap.saveUserSettings();
+      },
+      setLowresDistance: (v) => {
+        bluemap.mapViewer.data.loadedLowresViewDistance = v;
+        bluemap.mapViewer.updateLoadedMapArea();
+        bluemap.saveUserSettings();
+      },
+      setMouseSensitivity: (v) => {
+        bluemap.appState.controls.mouseSensitivity = v;
+        bluemap.updateControlsSettings();
+        bluemap.saveUserSettings();
+      },
+      setInvertMouse: (flag) => {
+        bluemap.appState.controls.invertMouse = flag;
+        bluemap.updateControlsSettings();
+        bluemap.saveUserSettings();
+      },
+      setPauseTileLoading: (flag) => {
+        bluemap.appState.controls.pauseTileLoading = flag;
+        bluemap.saveUserSettings();
+      },
+      setChunkBorders: (flag) => {
+        bluemap.setChunkBorders(flag);
+        bluemap.saveUserSettings();
+      },
+      setDebug: (flag) => {
+        bluemap.setDebug(flag);
+        bluemap.saveUserSettings();
+      },
+      setSunlightStrength: (v) => {
+        bluemap.mapViewer.data.uniforms.sunlightStrength.value = v;
+        bluemap.mapViewer.redraw();
+      },
+      cycleSunlightStrength: () => {
+        const cur = bluemap.mapViewer.data.uniforms.sunlightStrength.value;
+        const next = cur >= 1 ? 0 : Math.min(1, +(cur + 0.1).toFixed(2));
+        bluemap.mapViewer.data.uniforms.sunlightStrength.value = next;
+        bluemap.mapViewer.redraw();
+      },
+      getViewHash: () =>
+        bluemap.mapViewer.data.mapState === "loaded" ? bluemap.getViewHash() : null,
       getSettings: () => ({
         hiresSliderMin: bluemap.settings?.hiresSliderMin,
         hiresSliderMax: bluemap.settings?.hiresSliderMax,
@@ -84,11 +150,15 @@ async function load(el) {
       }),
     };
 
-    await loadLanguageSettings()
+    window.bluemapSetFree = window.BlueMapBridge.setFreeFlight;
+    window.bluemapSetFlat = window.BlueMapBridge.setFlatView;
+    window.bluemapSetPerspective = window.BlueMapBridge.setPerspectiveView;
+    await loadLanguageSettings(lifetime.signal);
+    if (lifetime.signal.aborted) return;
     // init vue
-    const vue = createApp(App, {
+    vue = createApp(App, {
       i18nModule,
-      render: h => h(App)
+      render: (h) => h(App),
     });
     vue.config.globalProperties.$bluemap = bluemap;
 
@@ -97,15 +167,19 @@ async function load(el) {
 
     // load bluemap next tick (to let the assets load first)
     const app = vue.mount(el);
+    mounted = true;
     await app.$nextTick();
+    if (lifetime.signal.aborted) return;
     await bluemap.load();
-
-  // Signal readiness so host frontends can sync settings
-  window.dispatchEvent(new CustomEvent('bluemap:ready'));
-
+    if (lifetime.signal.aborted) return;
+    window.dispatchEvent(new CustomEvent("bluemap:ready"));
+    return dispose;
   } catch (e) {
+    if (lifetime.signal.aborted) return;
+    dispose();
     console.error("Failed to load BlueMap webapp!", e);
-    document.getElementById("map-container").innerHTML = `
+    if (!mapContainer) return;
+    mapContainer.innerHTML = `
     <div id="bm-app-err" class="w-full h-full flex items-center justify-center">
       <div>
         <img src="assets/logo.png" alt="bluemap logo">
@@ -123,16 +197,18 @@ const exports = { load };
 // For CommonJS/Node.js (only if module is defined in the runtime)
 /* global module */
 try {
-  if (typeof module !== 'undefined' && module?.exports) {
+  if (typeof module !== "undefined" && module?.exports) {
     module.exports = exports;
   }
-} catch (_) { /* ignore */ }
+} catch (_) {
+  /* ignore */
+}
 
 // For ES modules
 export default exports;
 
 // For UMD/global
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   window.BlueMapModule = exports;
 }
 

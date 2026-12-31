@@ -22,146 +22,142 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import {Marker} from "./Marker";
-import {CSS2DObject} from "../util/CSS2DRenderer";
-import {animate, htmlToElement} from "../util/Utils";
-import {Vector3} from "three";
+import { Marker } from "./Marker";
+import { CSS2DObject } from "../util/CSS2DRenderer";
+import { animate, dismissOnOutsideInteraction, htmlToElement } from "../util/Utils";
+import { Vector3 } from "three";
 
 export class ObjectMarker extends Marker {
+  /**
+   * @param markerId {string}
+   */
+  constructor(markerId) {
+    super(markerId);
+    Object.defineProperty(this, "isObjectMarker", { value: true });
+    this.data.type = "object";
 
-    /**
-     * @param markerId {string}
-     */
-    constructor(markerId) {
-        super(markerId);
-        Object.defineProperty(this, 'isObjectMarker', {value: true});
-        this.data.type = "object";
+    this.data.label = null;
+    this.data.detail = null;
+    this.data.link = null;
+    this.data.newTab = true;
 
-        this.data.label = null;
-        this.data.detail = null;
-        this.data.link = null;
-        this.data.newTab = true;
+    this.lastClick = -1;
+  }
 
-        this.lastClick = -1;
+  dispose() {
+    for (const child of [...this.children]) {
+      if (child instanceof LabelPopup) child.dispose();
+    }
+    super.dispose();
+  }
+
+  onClick(event) {
+    let pos = new Vector3();
+    if (event.intersection) {
+      pos.copy(event.intersection.pointOnLine || event.intersection.point);
+      pos.sub(this.position);
     }
 
-    onClick(event) {
-        let pos = new Vector3();
-        if (event.intersection) {
-            pos.copy(event.intersection.pointOnLine || event.intersection.point);
-            pos.sub(this.position);
-        }
+    if (event.data.doubleTap) return false;
 
-        if (event.data.doubleTap) return false;
-
-        if (this.data.detail || this.data.label) {
-            let popup = new LabelPopup(this.data.detail || this.data.label);
-            popup.position.copy(pos);
-            this.add(popup);
-            popup.open();
-        }
-
-        if (this.data.link){
-            window.open(this.data.link, this.data.newTab ? '_blank' : '_self');
-        }
-
-        return true;
+    if (this.data.detail || this.data.label) {
+      let popup = new LabelPopup(this.data.detail || this.data.label);
+      popup.position.copy(pos);
+      this.add(popup);
+      popup.open();
     }
 
-    /**
-     * @param markerData {{
-     *      position: {x: number, y: number, z: number},
-     *      label: string,
-     *      detail: string,
-     *      sorting: number,
-     *      listed: boolean,
-     *      link: string,
-     *      newTab: boolean
-     *      }}
-     */
-    updateFromData(markerData) {
-
-        // update position
-        let pos = markerData.position || {};
-        this.position.setX(pos.x || 0);
-        this.position.setY(pos.y || 0);
-        this.position.setZ(pos.z || 0);
-
-        // update label
-        this.data.label = markerData.label || null;
-
-        //update detail
-        this.data.detail = markerData.detail || null;
-
-        //update sorting
-        this.data.sorting = markerData.sorting || 0;
-
-        //update listed
-        this.data.listed = markerData.listed === undefined ? true : markerData.listed;
-
-        // update link
-        this.data.link = markerData.link || null;
-        this.data.newTab = !!markerData.newTab;
+    if (this.data.link) {
+      window.open(this.data.link, this.data.newTab ? "_blank" : "_self");
     }
 
+    return true;
+  }
+
+  /**
+   * @param markerData {{
+   *      position: {x: number, y: number, z: number},
+   *      label: string,
+   *      detail: string,
+   *      sorting: number,
+   *      listed: boolean,
+   *      link: string,
+   *      newTab: boolean
+   *      }}
+   */
+  updateFromData(markerData) {
+    // update position
+    let pos = markerData.position || {};
+    this.position.setX(pos.x || 0);
+    this.position.setY(pos.y || 0);
+    this.position.setZ(pos.z || 0);
+
+    // update label
+    this.data.label = markerData.label || null;
+
+    //update detail
+    this.data.detail = markerData.detail || null;
+
+    //update sorting
+    this.data.sorting = markerData.sorting || 0;
+
+    //update listed
+    this.data.listed = markerData.listed === undefined ? true : markerData.listed;
+
+    // update link
+    this.data.link = markerData.link || null;
+    this.data.newTab = !!markerData.newTab;
+  }
 }
 
 export class LabelPopup extends CSS2DObject {
+  /**
+   * @param label {string}
+   */
+  constructor(label) {
+    super(htmlToElement(`<div class="bm-marker-labelpopup">${label}</div>`));
+  }
 
-    /**
-     * @param label {string}
-     */
-    constructor(label) {
-        super(htmlToElement(`<div class="bm-marker-labelpopup">${label}</div>`));
+  /**
+   * @param autoClose {boolean} - whether this object should be automatically closed and removed again on any other interaction
+   */
+  open(autoClose = true) {
+    let targetOpacity = this.element.style.opacity || 1;
+
+    this.element.style.opacity = 0;
+    this.animation = animate((progress) => {
+      this.element.style.opacity = (progress * targetOpacity).toString();
+    }, 300);
+
+    if (autoClose) {
+      this.cancelDismiss = dismissOnOutsideInteraction(this.element, () => this.close(), 100);
     }
+  }
 
-    /**
-     * @param autoClose {boolean} - whether this object should be automatically closed and removed again on any other interaction
-     */
-    open(autoClose = true) {
-        let targetOpacity = this.element.style.opacity || 1;
+  dispose() {
+    this.cancelDismiss?.();
+    this.animation?.cancel();
+    this.removeFromParent();
+  }
 
-        this.element.style.opacity = 0;
-        let inAnimation = animate(progress => {
-            this.element.style.opacity = (progress * targetOpacity).toString();
-        }, 300);
+  /**
+   * @param remove {boolean} - whether this object should be removed from its parent when the close-animation finished
+   */
+  close(remove = true) {
+    this.cancelDismiss?.();
+    this.animation?.cancel();
+    let startOpacity = parseFloat(this.element.style.opacity);
 
-        if (autoClose) {
-            let removeHandler = evt => {
-                if (evt.composedPath().includes(this.element)) return;
-
-                inAnimation.cancel();
-                this.close();
-
-                window.removeEventListener("mousedown", removeHandler);
-                window.removeEventListener("touchstart", removeHandler);
-                window.removeEventListener("keydown", removeHandler);
-                window.removeEventListener("mousewheel", removeHandler);
-            };
-
-            // add listeners delayed to prevent closing
-            window.setTimeout(() => {
-                window.addEventListener("mousedown", removeHandler);
-                window.addEventListener("touchstart", removeHandler, { passive: true });
-                window.addEventListener("keydown", removeHandler);
-                window.addEventListener("mousewheel", removeHandler);
-            }, 100);
+    this.animation = animate(
+      (progress) => {
+        this.element.style.opacity = (startOpacity - progress * startOpacity).toString();
+      },
+      300,
+      (completed) => {
+        if (remove && completed && this.parent) {
+          this.parent.remove(this);
         }
-    }
-
-    /**
-     * @param remove {boolean} - whether this object should be removed from its parent when the close-animation finished
-     */
-    close(remove = true) {
-        let startOpacity = parseFloat(this.element.style.opacity);
-
-        animate(progress => {
-            this.element.style.opacity = (startOpacity - progress * startOpacity).toString();
-        }, 300, completed => {
-            if (remove && completed && this.parent) {
-                this.parent.remove(this);
-            }
-        });
-    }
-
+      },
+    );
+  }
 }

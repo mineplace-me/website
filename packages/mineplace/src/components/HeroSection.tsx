@@ -81,30 +81,35 @@ export const SocialButtons = component$(() => (
     <div class="mt-2 flex flex-1 justify-evenly gap-1 lg:mt-0">
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent fill-current p-2"
+        aria-label="Discord"
         href="https://discord.gg/nmgtX5z"
       >
         <SiDiscord size={24} />
       </a>
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent fill-current p-2"
+        aria-label="Luminescent on GitHub"
         href="https://github.com/LuminescentDev"
       >
         <SiGithub size={24} />
       </a>
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
+        aria-label="Luminescent"
         href="https://luminescent.dev"
       >
         <Luminescent size={24} />
       </a>
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
+        aria-label="Birdflop Hosting"
         href="https://birdflop.com"
       >
         <Birdflop size={24} />
       </a>
       <a
         class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
+        aria-label="QuartzDev"
         href="https://quartzdev.gg"
       >
         <QuartzDev width={24} height={24} class="min-h-6 min-w-6" />
@@ -130,12 +135,13 @@ export const HeroSection = component$<HeroSectionProps>(
     return (
       <dialog
         ref={dialogRef}
+        aria-labelledby="home-title"
         preventdefault:cancel
         onCancel$={() => {
           closed.value = true;
         }}
         class={{
-          'text-lum-text m-0 flex h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 transition-all duration-300 outline-none lg:p-8': true,
+          'text-lum-text m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 transition-all duration-300 outline-none open:flex lg:p-8': true,
           'pointer-events-none scale-95 opacity-0 backdrop:opacity-0':
             !isVisible.value,
           'scale-100 opacity-100 backdrop:opacity-100': isVisible.value,
@@ -161,7 +167,9 @@ export const HeroSection = component$<HeroSectionProps>(
               alt="Mineplace Logo"
             />
             <div class="flex flex-col items-center gap-1 lg:items-start">
-              <h1 class="flex-1 text-5xl font-bold">Mineplace</h1>
+              <h1 id="home-title" class="flex-1 text-5xl font-bold">
+                Mineplace
+              </h1>
               <a
                 class="text-lum-text-secondary mt-2 flex items-center gap-1 text-lg font-normal hover:underline"
                 href="https://birdflop.com"

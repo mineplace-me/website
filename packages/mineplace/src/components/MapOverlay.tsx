@@ -1,6 +1,13 @@
-import { component$, Signal, QRL, useSignal } from '@qwik.dev/core';
+import {
+  component$,
+  type Component,
+  Signal,
+  QRL,
+  useSignal,
+} from '@qwik.dev/core';
 import { Birdflop } from '@luminescent/icons-qwik';
 import Users from 'lucide-icons-qwik/icons/Users';
+import type { IconProps } from 'lucide-icons-qwik';
 import type { usePlayerSearch } from '~/player-search';
 import Trophy from 'lucide-icons-qwik/icons/Trophy';
 import Settings from 'lucide-icons-qwik/icons/Settings';
@@ -15,6 +22,12 @@ import { applyNumericSetting, numericSettings } from '~/map-settings';
 
 const Mineplace = '/branding/icon.svg';
 
+type ViewModeOption = {
+  name: string;
+  icon: Component<IconProps>;
+  description: string;
+};
+
 export type MapOverlayProps = {
   closed: Signal<boolean>;
   playerSearch: ReturnType<typeof usePlayerSearch>;
@@ -23,8 +36,8 @@ export type MapOverlayProps = {
   leaderboard: { value: LeaderboardResponse | undefined };
   setPosition: QRL<(pos: { x?: number; y?: number; z?: number }) => void>;
   setViewMode: QRL<(mode: 'flat' | 'perspective' | 'free') => void>;
-  viewModeOptions: Record<string, any>;
-  CurrentViewMode: any;
+  viewModeOptions: Record<string, ViewModeOption>;
+  CurrentViewMode: ViewModeOption;
   refreshLeaderboard$: QRL<() => Promise<void>>;
 };
 
@@ -58,6 +71,8 @@ export const MapOverlay = component$<MapOverlayProps>(
               '-mt-10 opacity-0': !closed.value,
               'pointer-events-auto': closed.value,
             }}
+            aria-label="Open Mineplace home"
+            aria-haspopup="dialog"
             onClick$={() => (closed.value = !closed.value)}
           >
             <img src={Mineplace} width={48} height={48} alt="Mineplace Logo" />
@@ -108,6 +123,9 @@ export const MapOverlay = component$<MapOverlayProps>(
                       mapStore.sidebar !== 'leaderboard' || !sidebarOpen.value,
                   }}
                   aria-label="Leaderboard"
+                  aria-expanded={
+                    mapStore.sidebar === 'leaderboard' && sidebarOpen.value
+                  }
                   onClick$={async () => {
                     if (mapStore.sidebar == 'leaderboard' && sidebarOpen.value)
                       return (sidebarOpen.value = false);
@@ -131,6 +149,10 @@ export const MapOverlay = component$<MapOverlayProps>(
                     'lum-bg-transparent':
                       mapStore.sidebar !== 'settings' || !sidebarOpen.value,
                   }}
+                  aria-label="Map settings"
+                  aria-expanded={
+                    mapStore.sidebar === 'settings' && sidebarOpen.value
+                  }
                   onClick$={() => {
                     if (mapStore.sidebar == 'settings' && sidebarOpen.value)
                       return (sidebarOpen.value = false);
@@ -155,11 +177,9 @@ export const MapOverlay = component$<MapOverlayProps>(
                   <Sun size={24} />
                 </button>
                 <button
+                  aria-label="Refresh map"
                   onClick$={() => {
-                    if (typeof window !== 'undefined') {
-                      const bridge = (window as any).BlueMapBridge;
-                      bridge?.updateMap();
-                    }
+                    window.BlueMapBridge?.updateMap();
                   }}
                   class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
                 >
@@ -313,9 +333,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                     checked={mapStore.settings.pauseTileLoading}
                     onChange$={(e, el) => {
                       mapStore.settings.pauseTileLoading = el.checked;
-                      (window as any).BlueMapBridge?.setPauseTileLoading(
-                        el.checked
-                      );
+                      window.BlueMapBridge?.setPauseTileLoading(el.checked);
                     }}
                   >
                     Pause Tile Loading
@@ -325,7 +343,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                     checked={mapStore.settings.invertMouse}
                     onChange$={(e, el) => {
                       mapStore.settings.invertMouse = el.checked;
-                      (window as any).BlueMapBridge?.setInvertMouse(el.checked);
+                      window.BlueMapBridge?.setInvertMouse(el.checked);
                     }}
                   >
                     Invert Mouse
@@ -335,9 +353,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                     checked={mapStore.settings.showChunkBorders}
                     onChange$={(e, el) => {
                       mapStore.settings.showChunkBorders = el.checked;
-                      (window as any).BlueMapBridge?.setChunkBorders(
-                        el.checked
-                      );
+                      window.BlueMapBridge?.setChunkBorders(el.checked);
                     }}
                   >
                     Show Chunk Borders
@@ -347,7 +363,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                     checked={mapStore.settings.showDebug}
                     onChange$={(e, el) => {
                       mapStore.settings.showDebug = el.checked;
-                      (window as any).BlueMapBridge?.setDebug(el.checked);
+                      window.BlueMapBridge?.setDebug(el.checked);
                     }}
                   >
                     Show Debug Info
@@ -423,34 +439,28 @@ export const MapOverlay = component$<MapOverlayProps>(
                 'hidden gap-1 drop-shadow-xl backdrop-blur-lg transition-all duration-400 lg:flex': true,
                 'opacity-0': !closed.value,
               }}
-              values={Object.entries(viewModeOptions).map(
-                ([key, option]: [string, any]) => ({
-                  name: option.name,
-                  value: key,
-                })
-              )}
+              values={Object.entries(viewModeOptions).map(([key, option]) => ({
+                name: option.name,
+                value: key,
+              }))}
               value={mapStore.viewMode}
               onChange$={(e, el) =>
                 void setViewMode(el.value as 'flat' | 'perspective' | 'free')
               }
             >
               <CurrentViewMode.icon q:slot="dropdown-before" />
-              {Object.entries(viewModeOptions).map(
-                ([key, option]: [string, any]) => (
-                  <option.icon key={key} q:slot={`before-${key}`} />
-                )
-              )}
-              {Object.entries(viewModeOptions).map(
-                ([key, option]: [string, any]) => (
-                  <span
-                    key={key}
-                    q:slot={`after-${key}`}
-                    class="text-lum-text-secondary text-sm"
-                  >
-                    {option.description}
-                  </span>
-                )
-              )}
+              {Object.entries(viewModeOptions).map(([key, option]) => (
+                <option.icon key={key} q:slot={`before-${key}`} />
+              ))}
+              {Object.entries(viewModeOptions).map(([key, option]) => (
+                <span
+                  key={key}
+                  q:slot={`after-${key}`}
+                  class="text-lum-text-secondary text-sm"
+                >
+                  {option.description}
+                </span>
+              ))}
             </SelectMenu>
           </div>
         </div>

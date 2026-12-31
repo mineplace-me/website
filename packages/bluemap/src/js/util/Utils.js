@@ -22,7 +22,7 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import {MathUtils, Vector2, Vector3} from "three";
+import { MathUtils, Vector2, Vector3 } from "three";
 
 export const VEC2_ZERO = new Vector2(0, 0);
 export const VEC3_ZERO = new Vector3(0, 0, 0);
@@ -35,10 +35,10 @@ export const VEC3_Z = new Vector3(0, 0, 1);
  * @param string {string}
  * @returns {HTMLImageElement}
  */
-export const stringToImage = string => {
-    let image = document.createElementNS('http://www.w3.org/1999/xhtml', 'img');
-    image.src = string;
-    return image;
+export const stringToImage = (string) => {
+  let image = document.createElementNS("http://www.w3.org/1999/xhtml", "img");
+  image.src = string;
+  return image;
 };
 
 /**
@@ -48,15 +48,15 @@ export const stringToImage = string => {
  * @returns {string}
  */
 export const pathFromCoords = (x, z) => {
-    let path = 'x';
-    path += splitNumberToPath(x);
+  let path = "x";
+  path += splitNumberToPath(x);
 
-    path += 'z';
-    path += splitNumberToPath(z);
+  path += "z";
+  path += splitNumberToPath(z);
 
-    path = path.substring(0, path.length - 1);
+  path = path.substring(0, path.length - 1);
 
-    return path;
+  return path;
 };
 
 /**
@@ -64,21 +64,21 @@ export const pathFromCoords = (x, z) => {
  * @param num {number}
  * @returns {string}
  */
-const splitNumberToPath = num => {
-    let path = '';
+const splitNumberToPath = (num) => {
+  let path = "";
 
-    if (num < 0) {
-        num = -num;
-        path += '-';
-    }
+  if (num < 0) {
+    num = -num;
+    path += "-";
+  }
 
-    let s = num.toString();
+  let s = num.toString();
 
-    for (let i = 0; i < s.length; i++) {
-        path += s.charAt(i) + '/';
-    }
+  for (let i = 0; i < s.length; i++) {
+    path += s.charAt(i) + "/";
+  }
 
-    return path;
+  return path;
 };
 
 /**
@@ -97,12 +97,14 @@ export const hashTile = (x, z) => `x${x}z${z}`;
  * @returns {undefined|void|boolean}
  */
 export const dispatchEvent = (element, event, detail = {}) => {
-    if (!element || !element.dispatchEvent) return;
+  if (!element || !element.dispatchEvent) return;
 
-    return element.dispatchEvent(new CustomEvent(event, {
-        detail: detail
-    }));
-}
+  return element.dispatchEvent(
+    new CustomEvent(event, {
+      detail: detail,
+    }),
+  );
+};
 
 /**
  * Sends a "bluemapAlert" event with a message and a level.
@@ -117,26 +119,25 @@ export const dispatchEvent = (element, event, detail = {}) => {
  * @param level {string}
  */
 export const alert = (element, message, level = "info") => {
+  // alert event
+  let printToConsole = dispatchEvent(element, "bluemapAlert", {
+    message: message,
+    level: level,
+  });
 
-    // alert event
-    let printToConsole = dispatchEvent(element, "bluemapAlert", {
-        message: message,
-        level: level
-    });
-
-    // log alert to console
-    if (printToConsole !== false) {
-        if (level === "info") {
-            console.log(`[BlueMap/${level}]`, message);
-        } else if (level === "warning") {
-            console.warn(`[BlueMap/${level}]`, message);
-        } else if (level === "error") {
-            console.error(`[BlueMap/${level}]`, message);
-        } else {
-            console.debug(`[BlueMap/${level}]`, message);
-        }
+  // log alert to console
+  if (printToConsole !== false) {
+    if (level === "info") {
+      console.log(`[BlueMap/${level}]`, message);
+    } else if (level === "warning") {
+      console.warn(`[BlueMap/${level}]`, message);
+    } else if (level === "error") {
+      console.error(`[BlueMap/${level}]`, message);
+    } else {
+      console.debug(`[BlueMap/${level}]`, message);
     }
-}
+  }
+};
 
 /**
  * Source: https://stackoverflow.com/questions/494143/creating-a-new-dom-element-from-an-html-string-using-built-in-dom-methods-or-pro/35385518#35385518
@@ -144,11 +145,11 @@ export const alert = (element, message, level = "info") => {
  * @param html {string} representing a single element
  * @return {Element}
  */
-export const htmlToElement = html => {
-    let template = document.createElement('template');
-    template.innerHTML = html.trim();
-    return template.content.firstChild;
-}
+export const htmlToElement = (html) => {
+  let template = document.createElement("template");
+  template.innerHTML = html.trim();
+  return template.content.firstChild;
+};
 
 /**
  * Source: https://stackoverflow.com/questions/494143/creating-a-new-dom-element-from-an-html-string-using-built-in-dom-methods-or-pro/35385518#35385518
@@ -156,11 +157,11 @@ export const htmlToElement = html => {
  * @param html {string} representing any number of sibling elements
  * @return {NodeList}
  */
-export const htmlToElements = html => {
-    let template = document.createElement('template');
-    template.innerHTML = html;
-    return template.content.childNodes;
-}
+export const htmlToElements = (html) => {
+  let template = document.createElement("template");
+  template.innerHTML = html;
+  return template.content.childNodes;
+};
 
 /**
  * Schedules an animation
@@ -170,44 +171,50 @@ export const htmlToElements = html => {
  * @returns {{cancel: function()}} the animation object
  */
 export const animate = function (animationFrame, durationMs = 1000, postAnimation = null) {
-    let animation = {
-        animationStart: -1,
-        lastFrame: -1,
-        cancelled: false,
+  let animation = {
+    animationStart: -1,
+    lastFrame: -1,
+    cancelled: false,
 
-        frame: function (time) {
-            if (this.cancelled) return;
+    frame: function (time) {
+      if (this.cancelled) return;
 
-            if (this.animationStart === -1) {
-                this.animationStart = time;
-                this.lastFrame = time;
-            }
+      if (this.animationStart === -1) {
+        this.animationStart = time;
+        this.lastFrame = time;
+      }
 
-            let progress = durationMs === 0 ? 1 : MathUtils.clamp((time - this.animationStart) / durationMs, 0, 1);
-            let deltaTime = time - this.lastFrame;
+      let progress =
+        durationMs === 0 ? 1 : MathUtils.clamp((time - this.animationStart) / durationMs, 0, 1);
+      let deltaTime = time - this.lastFrame;
 
-            animationFrame(progress, deltaTime);
+      animationFrame(progress, deltaTime);
+      if (this.cancelled) return;
+      if (progress < 1) this.frameId = window.requestAnimationFrame((time) => this.frame(time));
+      else {
+        this.finished = true;
+        if (postAnimation) postAnimation(true);
+      }
 
-            if (progress < 1) window.requestAnimationFrame(time => this.frame(time));
-            else if (postAnimation) postAnimation(true);
+      this.lastFrame = time;
+    },
 
-            this.lastFrame = time;
-        },
+    cancel: function () {
+      if (this.cancelled || this.finished) return;
+      this.cancelled = true;
+      if (this.frameId !== undefined) window.cancelAnimationFrame(this.frameId);
+      if (postAnimation) postAnimation(false);
+    },
+  };
 
-        cancel: function () {
-            this.cancelled = true;
-            if (postAnimation) postAnimation(false);
-        }
-    };
+  if (durationMs !== 0) {
+    animation.frameId = window.requestAnimationFrame((time) => animation.frame(time));
+  } else {
+    animation.frame(0);
+  }
 
-    if (durationMs !== 0) {
-        window.requestAnimationFrame(time => animation.frame(time));
-    } else {
-        animation.frame(0);
-    }
-
-    return animation;
-}
+  return animation;
+};
 
 /**
  * Source: https://gist.github.com/gre/1650294
@@ -228,33 +235,33 @@ export const animate = function (animationFrame, durationMs = 1000, postAnimatio
  *      }}
  */
 export const EasingFunctions = {
-    // no easing, no acceleration
-    linear: t => t,
-    // accelerating from zero velocity
-    easeInQuad: t => t*t,
-    // decelerating to zero velocity
-    easeOutQuad: t => t*(2-t),
-    // acceleration until halfway, then deceleration
-    easeInOutQuad: t => t<.5 ? 2*t*t : -1+(4-2*t)*t,
-    // accelerating from zero velocity
-    easeInCubic: t => t*t*t,
-    // decelerating to zero velocity
-    easeOutCubic: t => (--t)*t*t+1,
-    // acceleration until halfway, then deceleration
-    easeInOutCubic: t => t<.5 ? 4*t*t*t : (t-1)*(2*t-2)*(2*t-2)+1,
-    // accelerating from zero velocity
-    easeInQuart: t => t*t*t*t,
-    // decelerating to zero velocity
-    easeOutQuart: t => 1-(--t)*t*t*t,
-    // acceleration until halfway, then deceleration
-    easeInOutQuart: t => t<.5 ? 8*t*t*t*t : 1-8*(--t)*t*t*t,
-    // accelerating from zero velocity
-    easeInQuint: t => t*t*t*t*t,
-    // decelerating to zero velocity
-    easeOutQuint: t => 1+(--t)*t*t*t*t,
-    // acceleration until halfway, then deceleration
-    easeInOutQuint: t => t<.5 ? 16*t*t*t*t*t : 1+16*(--t)*t*t*t*t
-}
+  // no easing, no acceleration
+  linear: (t) => t,
+  // accelerating from zero velocity
+  easeInQuad: (t) => t * t,
+  // decelerating to zero velocity
+  easeOutQuad: (t) => t * (2 - t),
+  // acceleration until halfway, then deceleration
+  easeInOutQuad: (t) => (t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t),
+  // accelerating from zero velocity
+  easeInCubic: (t) => t * t * t,
+  // decelerating to zero velocity
+  easeOutCubic: (t) => --t * t * t + 1,
+  // acceleration until halfway, then deceleration
+  easeInOutCubic: (t) => (t < 0.5 ? 4 * t * t * t : (t - 1) * (2 * t - 2) * (2 * t - 2) + 1),
+  // accelerating from zero velocity
+  easeInQuart: (t) => t * t * t * t,
+  // decelerating to zero velocity
+  easeOutQuart: (t) => 1 - --t * t * t * t,
+  // acceleration until halfway, then deceleration
+  easeInOutQuart: (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - 8 * --t * t * t * t),
+  // accelerating from zero velocity
+  easeInQuint: (t) => t * t * t * t * t,
+  // decelerating to zero velocity
+  easeOutQuint: (t) => 1 + --t * t * t * t * t,
+  // acceleration until halfway, then deceleration
+  easeInOutQuint: (t) => (t < 0.5 ? 16 * t * t * t * t * t : 1 + 16 * --t * t * t * t * t),
+};
 
 /**
  * Returns the offset position of an element
@@ -264,12 +271,12 @@ export const EasingFunctions = {
  * @param element {Element}
  * @returns {{top: number, left: number}}
  */
-export const elementOffset = element => {
-    let rect = element.getBoundingClientRect(),
-        scrollLeft = window.pageXOffset || document.documentElement.scrollLeft,
-        scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    return { top: rect.top + scrollTop, left: rect.left + scrollLeft }
-}
+export const elementOffset = (element) => {
+  let rect = element.getBoundingClientRect(),
+    scrollLeft = window.pageXOffset || document.documentElement.scrollLeft,
+    scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+  return { top: rect.top + scrollTop, left: rect.left + scrollLeft };
+};
 
 /**
  * Very simple deep equals, should not be used for complex objects. Is designed for comparing parsed json-objects.
@@ -278,31 +285,31 @@ export const elementOffset = element => {
  * @returns {boolean}
  */
 export const deepEquals = (object1, object2) => {
-    if (Object.is(object1, object2)) return true;
+  if (Object.is(object1, object2)) return true;
 
-    if (object1 === null || object2 === null) return false;
-    if (typeof object1 !== 'object' || typeof object2 !== 'object') return false;
-    if (Array.isArray(object1) !== Array.isArray(object2)) return false;
+  if (object1 === null || object2 === null) return false;
+  if (typeof object1 !== "object" || typeof object2 !== "object") return false;
+  if (Array.isArray(object1) !== Array.isArray(object2)) return false;
 
-    if (Array.isArray(object1)){
-        let len = object1.length;
-        if (len !== object2.length) return false;
-        for (let i = 0; i < len; i++) {
-            if (!deepEquals(object1[i], object2[i])) return false;
-        }
-
-        return true;
-    }
-
-    const keys = Object.keys(object1);
-    if (keys.length !== Object.keys(object2).length) return false;
-    for (const property of keys) {
-        if (!Object.prototype.hasOwnProperty.call(object2, property)) return false;
-        if (!deepEquals(object1[property], object2[property])) return false;
+  if (Array.isArray(object1)) {
+    let len = object1.length;
+    if (len !== object2.length) return false;
+    for (let i = 0; i < len; i++) {
+      if (!deepEquals(object1[i], object2[i])) return false;
     }
 
     return true;
-}
+  }
+
+  const keys = Object.keys(object1);
+  if (keys.length !== Object.keys(object2).length) return false;
+  for (const property of keys) {
+    if (!Object.prototype.hasOwnProperty.call(object2, property)) return false;
+    if (!deepEquals(object1[property], object2[property])) return false;
+  }
+
+  return true;
+};
 
 /**
  * Adds one listener to multiple events
@@ -312,12 +319,12 @@ export const deepEquals = (object1, object2) => {
  * @param options {boolean | AddEventListenerOptions?}
  */
 export const addEventListeners = (target, types, listener, options) => {
-    if (!Array.isArray(types)){
-        types = types.trim().split(" ");
-    }
+  if (!Array.isArray(types)) {
+    types = types.trim().split(" ");
+  }
 
-    types.forEach(type => target.addEventListener(type, listener, options));
-}
+  types.forEach((type) => target.addEventListener(type, listener, options));
+};
 
 /**
  * Removes one listener to multiple events
@@ -327,11 +334,31 @@ export const addEventListeners = (target, types, listener, options) => {
  * @param options {boolean | EventListenerOptions?}
  */
 export const removeEventListeners = (target, types, listener, options) => {
-    if (!Array.isArray(types)){
-        types = types.trim().split(" ");
-    }
+  if (!Array.isArray(types)) {
+    types = types.trim().split(" ");
+  }
 
-    types.forEach(type => target.removeEventListener(type, listener, options));
+  types.forEach((type) => target.removeEventListener(type, listener, options));
+};
+
+/** Delay listening so the interaction that opened the label cannot close it.
+ * Return a cleanup function that also works before the delay has elapsed. */
+export function dismissOnOutsideInteraction(element, dismiss, delay = 0) {
+  const types = "mousedown touchstart keydown mousewheel";
+  const handler = (event) => {
+    if (event.composedPath().includes(element)) return;
+    cancel();
+    dismiss();
+  };
+  const timer = setTimeout(
+    () => addEventListeners(window, types, handler, { passive: true }),
+    delay,
+  );
+  function cancel() {
+    clearTimeout(timer);
+    removeEventListeners(window, types, handler);
+  }
+  return cancel;
 }
 
 /**
@@ -342,11 +369,11 @@ export const removeEventListeners = (target, types, listener, options) => {
  * @returns {number}
  */
 export const softMin = (value, min, stiffness) => {
-    if (value >= min) return value;
-    let delta = min - value;
-    if (delta < 0.0001) return min;
-    return value + delta * stiffness;
-}
+  if (value >= min) return value;
+  let delta = min - value;
+  if (delta < 0.0001) return min;
+  return value + delta * stiffness;
+};
 
 /**
  * Softly clamps towards a maximum value
@@ -356,11 +383,11 @@ export const softMin = (value, min, stiffness) => {
  * @returns {number}
  */
 export const softMax = (value, max, stiffness) => {
-    if (value <= max) return value;
-    let delta = value - max;
-    if (delta < 0.0001) return max;
-    return value - delta * stiffness;
-}
+  if (value <= max) return value;
+  let delta = value - max;
+  if (delta < 0.0001) return max;
+  return value - delta * stiffness;
+};
 
 /**
  * Softly clamps towards a minimum and maximum value
@@ -371,8 +398,8 @@ export const softMax = (value, max, stiffness) => {
  * @returns {number}
  */
 export const softClamp = (value, min, max, stiffness) => {
-    return softMax(softMin(value, min, stiffness), max, stiffness);
-}
+  return softMax(softMin(value, min, stiffness), max, stiffness);
+};
 
 /**
  * Softly sets a value
@@ -382,25 +409,25 @@ export const softClamp = (value, min, max, stiffness) => {
  * @returns {number}
  */
 export const softSet = (value, target, stiffness) => {
-    return softClamp(value, target, target, stiffness);
-}
+  return softClamp(value, target, target, stiffness);
+};
 
 export const vecArrToObj = (val, useZ = false) => {
-    if (val && val.length >= 2) {
-        if (useZ) return {x: val[0], z: val[1]};
-        return {x: val[0], y: val[1]};
-    }
-    return {};
-}
+  if (val && val.length >= 2) {
+    if (useZ) return { x: val[0], z: val[1] };
+    return { x: val[0], y: val[1] };
+  }
+  return {};
+};
 
-const pixel = document.createElement('canvas');
+const pixel = document.createElement("canvas");
 pixel.width = 1;
 pixel.height = 1;
-const pixelContext = pixel.getContext('2d', {
-    willReadFrequently: true
+const pixelContext = pixel.getContext("2d", {
+  willReadFrequently: true,
 });
 
 export const getPixel = (img, x, y) => {
-    pixelContext.drawImage(img, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1);
-    return pixelContext.getImageData(0, 0, 1, 1).data;
-}
+  pixelContext.drawImage(img, Math.floor(x), Math.floor(y), 1, 1, 0, 0, 1, 1);
+  return pixelContext.getImageData(0, 0, 1, 1).data;
+};

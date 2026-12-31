@@ -23,112 +23,86 @@
  * THE SOFTWARE.
  */
 
-import {MathUtils} from "three";
-import {KeyCombination} from "../../KeyCombination";
-import {softMax} from "../../../util/Utils";
-import {MapControls} from "../MapControls";
+import { MathUtils } from "three";
+import { KeyCombination } from "../../KeyCombination";
+import { KeyboardControls } from "../../KeyboardControls";
+import { softMax } from "../../../util/Utils";
+import { MapControls } from "../MapControls";
 
-export class KeyAngleControls {
+export class KeyAngleControls extends KeyboardControls {
+  static KEYS = {
+    UP: [
+      new KeyCombination("ArrowUp", KeyCombination.ALT),
+      new KeyCombination("KeyW", KeyCombination.ALT),
+      new KeyCombination("PageUp"),
+    ],
+    DOWN: [
+      new KeyCombination("ArrowDown", KeyCombination.ALT),
+      new KeyCombination("KeyS", KeyCombination.ALT),
+      new KeyCombination("PageDown"),
+    ],
+  };
 
-    static KEYS = {
-        UP: [
-            new KeyCombination("ArrowUp", KeyCombination.ALT),
-            new KeyCombination("KeyW", KeyCombination.ALT),
-            new KeyCombination("PageUp")
-        ],
-        DOWN: [
-            new KeyCombination("ArrowDown", KeyCombination.ALT),
-            new KeyCombination("KeyS", KeyCombination.ALT),
-            new KeyCombination("PageDown")
-        ],
+  deltaAngle = 0;
+
+  up = false;
+  down = false;
+
+  /**
+   * @param delta {number}
+   * @param _map {Map}
+   */
+  update(delta, _map) {
+    if (this.up) this.deltaAngle -= 1;
+    if (this.down) this.deltaAngle += 1;
+
+    if (this.deltaAngle === 0) return;
+
+    let smoothing = this.stiffness / (16.666 / delta);
+    smoothing = MathUtils.clamp(smoothing, 0, 1);
+
+    this.manager.angle += this.deltaAngle * smoothing * this.speed * delta * 0.06;
+    this.manager.angle = softMax(
+      this.manager.angle,
+      MapControls.getMaxPerspectiveAngleForDistance(this.manager.distance),
+      0.8,
+    );
+
+    this.deltaAngle *= 1 - smoothing;
+    if (Math.abs(this.deltaAngle) < 0.0001) {
+      this.deltaAngle = 0;
     }
+  }
 
-    /**
-     * @param target {EventTarget}
-     * @param speed {number}
-     * @param stiffness {number}
-     */
-    constructor(target, speed, stiffness) {
-        this.target = target;
-        this.manager = null;
-
-        this.deltaAngle = 0;
-
-        this.up = false;
-        this.down = false;
-
-        this.speed = speed;
-        this.stiffness = stiffness;
+  /**
+   * @param evt {KeyboardEvent}
+   */
+  onKeyDown = (evt) => {
+    if (KeyCombination.oneDown(evt, ...KeyAngleControls.KEYS.UP)) {
+      this.up = true;
+      evt.preventDefault();
     }
-
-    /**
-     * @param manager {ControlsManager}
-     */
-    start(manager) {
-        this.manager = manager;
-
-        window.addEventListener("keydown", this.onKeyDown);
-        window.addEventListener("keyup", this.onKeyUp);
-        window.addEventListener("blur", this.onStop)
+    if (KeyCombination.oneDown(evt, ...KeyAngleControls.KEYS.DOWN)) {
+      this.down = true;
+      evt.preventDefault();
     }
+  };
 
-    stop() {
-        window.removeEventListener("keydown", this.onKeyDown);
-        window.removeEventListener("keyup", this.onKeyUp);
-        window.removeEventListener("blur", this.onStop)
+  /**
+   * @param evt {KeyboardEvent}
+   */
+  onKeyUp = (evt) => {
+    if (KeyCombination.oneUp(evt, ...KeyAngleControls.KEYS.UP)) {
+      this.up = false;
     }
-
-    /**
-     * @param delta {number}
-     * @param map {Map}
-     */
-    update(delta, map) {
-        if (this.up) this.deltaAngle -= 1;
-        if (this.down) this.deltaAngle += 1;
-
-        if (this.deltaAngle === 0) return;
-
-        let smoothing = this.stiffness / (16.666 / delta);
-        smoothing = MathUtils.clamp(smoothing, 0, 1);
-
-        this.manager.angle += this.deltaAngle * smoothing * this.speed * delta * 0.06;
-        this.manager.angle = softMax(this.manager.angle, MapControls.getMaxPerspectiveAngleForDistance(this.manager.distance), 0.8);
-
-        this.deltaAngle *= 1 - smoothing;
-        if (Math.abs(this.deltaAngle) < 0.0001) {
-            this.deltaAngle = 0;
-        }
+    if (KeyCombination.oneUp(evt, ...KeyAngleControls.KEYS.DOWN)) {
+      this.down = false;
     }
+  };
 
-    /**
-     * @param evt {KeyboardEvent}
-     */
-    onKeyDown = evt => {
-        if (KeyCombination.oneDown(evt, ...KeyAngleControls.KEYS.UP)){
-            this.up = true;
-            evt.preventDefault();
-        }
-        if (KeyCombination.oneDown(evt, ...KeyAngleControls.KEYS.DOWN)){
-            this.down = true;
-            evt.preventDefault();
-        }
-    }
-
-    /**
-     * @param evt {KeyboardEvent}
-     */
-    onKeyUp = evt => {
-        if (KeyCombination.oneUp(evt, ...KeyAngleControls.KEYS.UP)){
-            this.up = false;
-        }
-        if (KeyCombination.oneUp(evt, ...KeyAngleControls.KEYS.DOWN)){
-            this.down = false;
-        }
-    }
-
-    onStop = evt => {
-        this.up = false;
-        this.down = false;
-    }
-
+  onStop = () => {
+    this.deltaAngle = 0;
+    this.up = false;
+    this.down = false;
+  };
 }

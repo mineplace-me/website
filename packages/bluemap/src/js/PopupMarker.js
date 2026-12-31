@@ -22,98 +22,105 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-import {Marker} from "./markers/Marker";
-import {CSS2DObject} from "./util/CSS2DRenderer";
-import {animate, htmlToElement} from "./util/Utils";
-import {BoxGeometry, MeshBasicMaterial, Mesh, Vector2} from "three";
-import {i18n} from "../i18n";
+import { Marker } from "./markers/Marker";
+import { CSS2DObject } from "./util/CSS2DRenderer";
+import { addEventListeners, animate, htmlToElement, removeEventListeners } from "./util/Utils";
+import { BoxGeometry, MeshBasicMaterial, Mesh, Vector2 } from "three";
+import { i18n } from "../i18n";
 
 export class PopupMarker extends Marker {
+  constructor(id, appState, events) {
+    super(id);
 
-    constructor(id, appState, events) {
-        super(id);
+    this.data.type = "popup";
+    this.data.label = "Last Map Interaction";
+    this.data.listed = false;
 
-        this.data.type = "popup";
-        this.data.label = "Last Map Interaction";
-        this.data.listed = false;
+    this.appState = appState;
+    this.events = events;
+    this.visible = false;
 
-        this.appState = appState;
-        this.events = events;
-        this.visible = false;
+    this.elementObject = new CSS2DObject(
+      htmlToElement(
+        `<div id="bm-marker-${this.data.id}" class="bm-marker-${this.data.type}">Test</div>`,
+      ),
+    );
+    this.elementObject.position.set(0.5, 1, 0.5);
+    this.elementObject.disableDepthTest = true;
+    this.addEventListener("removed", () => {
+      if (this.element.parentNode) this.element.parentNode.removeChild(this.element);
+    });
 
-        this.elementObject = new CSS2DObject(htmlToElement(`<div id="bm-marker-${this.data.id}" class="bm-marker-${this.data.type}">Test</div>`));
-        this.elementObject.position.set(0.5, 1, 0.5);
-        this.elementObject.disableDepthTest = true;
-        this.addEventListener( 'removed', () => {
-            if (this.element.parentNode) this.element.parentNode.removeChild(this.element);
-        });
+    let cubeGeo = new BoxGeometry(1.01, 1.01, 1.01).translate(0.5, 0.5, 0.5);
+    let cubeMaterial = new MeshBasicMaterial({ color: 0xffffff, opacity: 0.5, transparent: true });
+    this.cube = new Mesh(cubeGeo, cubeMaterial);
+    this.cube.onClick = (evt) => this.onClick(evt);
 
-        let cubeGeo = new BoxGeometry(1.01, 1.01, 1.01).translate(0.5, 0.5, 0.5);
-        let cubeMaterial = new MeshBasicMaterial( {color: 0xffffff, opacity: 0.5, transparent: true} );
-        this.cube = new Mesh(cubeGeo, cubeMaterial);
-        this.cube.onClick = evt => this.onClick(evt);
+    this.add(this.elementObject);
+    this.add(this.cube);
 
-        this.add(this.elementObject);
-        this.add(this.cube);
+    this.animation = null;
 
-        this.animation = null;
+    this.events.addEventListener("bluemapMapInteraction", this.queueInteraction);
+    addEventListeners(window, "mousedown touchstart keydown mousewheel", this.removeHandler, {
+      passive: true,
+    });
+  }
 
-        this.events.addEventListener('bluemapMapInteraction', evt => window.setTimeout(() => this.onMapInteraction(evt)));
+  queueInteraction = (evt) => {
+    clearTimeout(this.pendingInteraction);
+    this.pendingInteraction = setTimeout(() => this.onMapInteraction(evt));
+  };
 
-        window.addEventListener("mousedown", this.removeHandler);
-        window.addEventListener("touchstart", this.removeHandler, { passive: true });
-        window.addEventListener("keydown", this.removeHandler);
-        window.addEventListener("mousewheel", this.removeHandler);
+  onClick(event) {
+    return true;
+  }
+
+  static copyToClipboard = (text) => {
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).catch((e) => console.error(e));
+    } else {
+      const listener = (e) => {
+        e.clipboardData.setData("text/plain", text);
+        e.preventDefault();
+      };
+      document.addEventListener("copy", listener);
+      document.execCommand("copy");
+      document.removeEventListener("copy", listener);
+    }
+  };
+  static blockClipboardFormat = (pos, isHires) =>
+    isHires ? `${pos.x} ${pos.y} ${pos.z}` : `${pos.x} ${pos.z}`;
+  static chunkClipboardFormat = (pos, isHires) =>
+    isHires ? `${pos.x} ${pos.y} ${pos.z}` : `${pos.x} ${pos.z}`;
+  static regionClipboardFormat = (pos) => `r.${pos.x}.${pos.y}.mca`;
+
+  onMapInteraction = (evt) => {
+    let isHires = true;
+    let int = evt.detail.hiresHit;
+
+    if (evt.detail.lowresHits) {
+      for (let i = 0; i < evt.detail.lowresHits.length; i++) {
+        if (!int) {
+          isHires = false;
+          int = evt.detail.lowresHits[i];
+        } else break;
+      }
     }
 
-    onClick(event) {
-        return true;
-    }
+    if (!int) return;
 
-    static copyToClipboard = (text) => {
-        if (navigator?.clipboard?.writeText) {
-            navigator.clipboard.writeText(text)
-                .catch(e => console.error(e));
-        } else {
-            const listener = e => {
-                e.clipboardData.setData("text/plain", text);
-                e.preventDefault();
-            };
-            document.addEventListener("copy", listener);
-            document.execCommand("copy");
-            document.removeEventListener("copy", listener);
-        }
-    }
-    static blockClipboardFormat  = (pos, isHires) => isHires ? `${pos.x} ${pos.y} ${pos.z}` : `${pos.x} ${pos.z}`;
-    static chunkClipboardFormat  = (pos, isHires) => isHires ? `${pos.x} ${pos.y} ${pos.z}` : `${pos.x} ${pos.z}`;
-    static regionClipboardFormat = pos => `r.${pos.x}.${pos.y}.mca`
+    this.position
+      .copy(int.pointOnLine || int.point)
+      .add(evt.detail.ray.direction.clone().multiplyScalar(0.05))
+      .floor();
 
-    onMapInteraction = evt => {
-        let isHires = true;
-        let int = evt.detail.hiresHit;
+    //this.elementObject.position
+    //.copy(evt.detail.intersection.pointOnLine || evt.detail.intersection.point)
+    //.sub(this.position);
 
-        if (evt.detail.lowresHits) {
-            for (let i = 0; i < evt.detail.lowresHits.length; i++) {
-                if (!int) {
-                    isHires = false;
-                    int = evt.detail.lowresHits[i];
-                } else break;
-            }
-        }
-
-        if (!int) return;
-
-        this.position
-            .copy(int.pointOnLine || int.point)
-            .add(evt.detail.ray.direction.clone().multiplyScalar(0.05))
-            .floor();
-
-        //this.elementObject.position
-            //.copy(evt.detail.intersection.pointOnLine || evt.detail.intersection.point)
-            //.sub(this.position);
-
-        if (isHires) {
-            this.element.innerHTML = `
+    if (isHires) {
+      this.element.innerHTML = `
                 <div class="group" 
                      data-tooltip="${i18n.t("blockTooltip.clipboard")}"
                      onclick="BlueMap.PopupMarker.copyToClipboard('${PopupMarker.blockClipboardFormat(this.position, true)}')" >
@@ -125,8 +132,8 @@ export class PopupMarker extends Marker {
                     </div>
                 </div>
             `;
-        } else {
-            this.element.innerHTML = `
+    } else {
+      this.element.innerHTML = `
                 <div class="group"
                      data-tooltip="${i18n.t("blockTooltip.clipboard")}"
                      onclick="BlueMap.PopupMarker.copyToClipboard('${PopupMarker.blockClipboardFormat(this.position, false)}')" >
@@ -137,15 +144,15 @@ export class PopupMarker extends Marker {
                     </div>
                 </div>
             `;
-        }
+    }
 
-        if (this.appState.debug) {
-            let chunkCoords = this.position.clone().divideScalar(16).floor();
-            let regionCoords = new Vector2(this.position.x, this.position.z).divideScalar(512).floor();
-            let regionFile = `r.${regionCoords.x}.${regionCoords.y}.mca`;
+    if (this.appState.debug) {
+      let chunkCoords = this.position.clone().divideScalar(16).floor();
+      let regionCoords = new Vector2(this.position.x, this.position.z).divideScalar(512).floor();
+      let regionFile = `r.${regionCoords.x}.${regionCoords.y}.mca`;
 
-            if (isHires) {
-                this.element.innerHTML += `
+      if (isHires) {
+        this.element.innerHTML += `
                     <hr>
                     <div class="group"
                          data-tooltip="${i18n.t("blockTooltip.clipboard")}"
@@ -158,8 +165,8 @@ export class PopupMarker extends Marker {
                         </div>
                     </div>
                 `;
-            } else {
-                this.element.innerHTML += `
+      } else {
+        this.element.innerHTML += `
                     <hr>
                     <div class="group"
                          data-tooltip="${i18n.t("blockTooltip.clipboard")}"
@@ -171,9 +178,9 @@ export class PopupMarker extends Marker {
                         </div>
                     </div>
                 `;
-            }
+      }
 
-            this.element.innerHTML += `
+      this.element.innerHTML += `
                 <hr>
                 <div class="group"
                      data-tooltip="${i18n.t("blockTooltip.clipboard")}"
@@ -188,16 +195,16 @@ export class PopupMarker extends Marker {
                     </div>
                 </div>
             `;
-        }
+    }
 
-        if (this.appState.debug) {
-            let faceIndex = int.faceIndex;
-            let attributes = int.object.geometry.attributes;
-            if (attributes.sunlight && attributes.blocklight) {
-                let sunlight = attributes.sunlight.array[faceIndex * 3];
-                let blocklight = attributes.blocklight.array[faceIndex * 3];
+    if (this.appState.debug) {
+      let faceIndex = int.faceIndex;
+      let attributes = int.object.geometry.attributes;
+      if (attributes.sunlight && attributes.blocklight) {
+        let sunlight = attributes.sunlight.array[faceIndex * 3];
+        let blocklight = attributes.blocklight.array[faceIndex * 3];
 
-                this.element.innerHTML += `
+        this.element.innerHTML += `
                     <hr>
                     <div class="group">
                         <div class="label">${i18n.t("blockTooltip.light.light")}:</div>
@@ -207,82 +214,90 @@ export class PopupMarker extends Marker {
                         </div>
                     </div>
                 `;
-            }
+      }
+    }
+
+    if (this.appState.debug) {
+      let info = "";
+
+      if (isHires) {
+        let hrPath = evt.detail.hiresHit?.object?.userData?.tileUrl;
+        info += `<div>${hrPath}</div>`;
+      }
+
+      if (evt.detail.lowresHits) {
+        for (let i = 0; i < evt.detail.lowresHits.length; i++) {
+          let lrPath = evt.detail.lowresHits[i]?.object?.userData?.tileUrl;
+          if (lrPath) info += `<div>${lrPath}</div>`;
         }
+      }
 
-        if (this.appState.debug) {
-            let info = "";
-
-            if (isHires) {
-                let hrPath = evt.detail.hiresHit?.object?.userData?.tileUrl;
-                info += `<div>${hrPath}</div>`;
-            }
-
-            if (evt.detail.lowresHits) {
-                for (let i = 0; i < evt.detail.lowresHits.length; i++) {
-                    let lrPath = evt.detail.lowresHits[i]?.object?.userData?.tileUrl;
-                    if (lrPath) info += `<div>${lrPath}</div>`;
-                }
-            }
-
-            this.element.innerHTML += `
+      this.element.innerHTML += `
                 <hr>
                 <div class="files">
                     ${info}
                 </div>
             `;
-        }
-
-        if (this.appState.debug){
-            console.debug("Clicked Position Data:", evt.detail);
-        }
-
-        this.open();
-    };
-
-    open() {
-        if (this.animation) this.animation.cancel();
-
-        this.visible = true;
-        this.cube.visible = true;
-
-        let targetOpacity = 1;
-
-        this.element.style.opacity = "0";
-        this.animation = animate(progress => {
-            this.element.style.opacity = (progress * targetOpacity).toString();
-        }, 300);
     }
 
-    removeHandler = evt => {
-        if (evt.composedPath().includes(this.element)) return;
-        this.close();
+    if (this.appState.debug) {
+      console.debug("Clicked Position Data:", evt.detail);
     }
 
-    close() {
-        if (this.animation) this.animation.cancel();
+    this.open();
+  };
 
-        this.cube.visible = false;
+  open() {
+    if (this.animation) this.animation.cancel();
 
-        let startOpacity = parseFloat(this.element.style.opacity);
-        this.animation = animate(progress => {
-            this.element.style.opacity = (startOpacity - progress * startOpacity).toString();
-        }, 300, finished => {
-            if (finished) this.visible = false;
-        });
-    }
+    this.visible = true;
+    this.cube.visible = true;
 
-    /**
-     * @returns {Element}
-     */
-    get element() {
-        return this.elementObject.element.getElementsByTagName("div")[0];
-    }
+    let targetOpacity = 1;
 
-    dispose() {
-        super.dispose();
+    this.element.style.opacity = "0";
+    this.animation = animate((progress) => {
+      this.element.style.opacity = (progress * targetOpacity).toString();
+    }, 300);
+  }
 
-        if (this.element.parentNode) this.element.parentNode.removeChild(this.element);
-    }
+  removeHandler = (evt) => {
+    if (!this.visible || evt.composedPath().includes(this.element)) return;
+    this.close();
+  };
 
+  close() {
+    if (this.animation) this.animation.cancel();
+
+    this.cube.visible = false;
+
+    let startOpacity = parseFloat(this.element.style.opacity);
+    this.animation = animate(
+      (progress) => {
+        this.element.style.opacity = (startOpacity - progress * startOpacity).toString();
+      },
+      300,
+      (finished) => {
+        if (finished) this.visible = false;
+      },
+    );
+  }
+
+  /**
+   * @returns {Element}
+   */
+  get element() {
+    return this.elementObject.element.getElementsByTagName("div")[0];
+  }
+
+  dispose() {
+    super.dispose();
+    clearTimeout(this.pendingInteraction);
+    this.events.removeEventListener("bluemapMapInteraction", this.queueInteraction);
+    removeEventListeners(window, "mousedown touchstart keydown mousewheel", this.removeHandler);
+    this.animation?.cancel();
+    this.cube.geometry.dispose();
+    this.cube.material.dispose();
+    this.elementObject.element.remove();
+  }
 }
