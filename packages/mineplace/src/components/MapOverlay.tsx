@@ -3,6 +3,7 @@ import {
   type Component,
   Signal,
   QRL,
+  useId,
   useSignal,
 } from '@qwik.dev/core';
 import { Birdflop } from '@luminescent/icons-qwik';
@@ -54,6 +55,7 @@ export const MapOverlay = component$<MapOverlayProps>(
     CurrentViewMode,
     refreshLeaderboard$,
   }) => {
+    const sidebarId = useId();
     const status = useSignal<'loading' | 'error' | 'ready'>('ready');
     const rankings = status.value === 'ready' ? leaderboard.value : undefined;
     const entries = rankings?.data.leaderboard ?? [];
@@ -64,23 +66,28 @@ export const MapOverlay = component$<MapOverlayProps>(
     return (
       <div
         inert={!closed.value}
-        class={{
-          'pointer-events-none fixed inset-2 flex w-full flex-col items-start justify-between gap-2 pr-4 sm:flex-row': true,
-        }}
+        class="pointer-events-none fixed inset-2 grid grid-cols-[auto_1fr] grid-rows-[auto_minmax(0,1fr)_auto] items-start gap-2 md:grid-cols-[auto_1fr_auto] xl:grid-cols-[1fr_auto_1fr] xl:grid-rows-[auto_minmax(0,1fr)]"
       >
-        <div class="flex w-full flex-1 flex-col items-start gap-2 lg:w-auto">
+        <div class="contents">
           <button
             class={{
-              'lum-btn w-full cursor-pointer flex-row items-center p-4 text-left drop-shadow-xl backdrop-blur-lg transition-all duration-400 hover:duration-400 lg:w-auto': true,
+              'lum-btn col-start-1 row-start-1 cursor-pointer flex-row items-center justify-self-start p-2 text-left drop-shadow-xl backdrop-blur-lg transition-all duration-400 lg:p-4': true,
               '-mt-10 opacity-0': !closed.value,
               'pointer-events-auto': closed.value,
             }}
             aria-label="Open Mineplace home"
+            title="Home, server address, links and store"
             aria-haspopup="dialog"
             onClick$={() => (closed.value = !closed.value)}
           >
-            <img src={Mineplace} width={48} height={48} alt="Mineplace Logo" />
-            <span class="text-2xl font-bold">
+            <img
+              src={Mineplace}
+              width={48}
+              height={48}
+              class="size-8 lg:size-12"
+              alt="Mineplace Logo"
+            />
+            <span class="hidden text-2xl font-bold lg:block">
               Mineplace
               <span class="flex items-center gap-1 text-base font-normal">
                 <Birdflop size={20} />
@@ -88,15 +95,11 @@ export const MapOverlay = component$<MapOverlayProps>(
               </span>
             </span>
           </button>
-          <div
-            class={{
-              'flex h-full flex-1 gap-1': true,
-            }}
-          >
-            <div>
+          <div class="col-span-full row-start-2 flex h-full min-h-0 items-start gap-1">
+            <div class="z-10 shrink-0">
               <div
                 class={{
-                  'lum-card flex-col gap-1 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
+                  'lum-card flex-col gap-1 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400 [@media(max-height:28rem)]:grid [@media(max-height:28rem)]:grid-cols-2': true,
                   'opacity-0': !closed.value,
                   'pointer-events-auto': closed.value,
                 }}
@@ -104,6 +107,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                 <button
                   aria-label="Online players"
                   disabled={!ready || !mapStore.capabilities?.players}
+                  aria-controls={sidebarId}
                   aria-expanded={mapStore.sidebar === 'player' && showSidebar}
                   class={{
                     'lum-btn rounded-lum-2 p-2': true,
@@ -126,6 +130,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                       mapStore.sidebar !== 'leaderboard' || !sidebarOpen.value,
                   }}
                   aria-label="Leaderboard"
+                  aria-controls={sidebarId}
                   aria-expanded={
                     mapStore.sidebar === 'leaderboard' && sidebarOpen.value
                   }
@@ -154,6 +159,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                   }}
                   aria-label="Map settings"
                   disabled={!ready}
+                  aria-controls={sidebarId}
                   aria-expanded={mapStore.sidebar === 'settings' && showSidebar}
                   onClick$={() => {
                     if (mapStore.sidebar == 'settings' && sidebarOpen.value)
@@ -164,7 +170,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                 >
                   <Settings size={24} />
                 </button>
-                <hr class="border-lum-border/40 my-2" />
+                <hr class="border-lum-border/40 my-2 [@media(max-height:28rem)]:hidden" />
                 <button
                   aria-label="Cycle sunlight"
                   disabled={!ready}
@@ -191,24 +197,31 @@ export const MapOverlay = component$<MapOverlayProps>(
               </div>
             </div>
             <div
+              key={mapStore.sidebar ?? 'closed'}
+              id={sidebarId}
+              role="region"
+              aria-labelledby={`${sidebarId}-title`}
+              tabIndex={showSidebar ? 0 : -1}
               inert={!closed.value || !showSidebar}
               class={{
-                'lum-card -z-1 flex-col gap-1 p-4 drop-shadow-xl backdrop-blur-lg transition-all duration-300': true,
-                'ml-[-100%] opacity-0': !closed.value || !showSidebar,
-                'pointer-events-auto': closed.value,
-                'min-w-68': showSidebar,
+                'lum-card max-h-full w-80 min-w-0 flex-col gap-1 overflow-y-auto overscroll-contain p-2 drop-shadow-xl backdrop-blur-lg motion-safe:transition-[opacity,translate] motion-safe:duration-300 sm:p-4': true,
+                '-translate-x-full opacity-0': !closed.value || !showSidebar,
+                'pointer-events-auto': closed.value && showSidebar,
               }}
             >
               {mapStore.sidebar === 'player' && (
                 <>
-                  <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                  <h2
+                    id={`${sidebarId}-title`}
+                    class="mb-2 flex items-center gap-2 text-xl font-bold sm:text-2xl"
+                  >
                     <Users size={24} />
                     Online Players: {mapStore.players.length}
                   </h2>
                   <input
                     type="search"
                     aria-label="Search online players"
-                    class="lum-input rounded-lum-2 mb-1 w-full"
+                    class="lum-input rounded-lum-2 mb-1 w-full min-w-0 shrink-0"
                     placeholder="Search by name"
                     autoComplete="off"
                     spellcheck={false}
@@ -224,13 +237,19 @@ export const MapOverlay = component$<MapOverlayProps>(
                 </>
               )}
               {mapStore.sidebar === 'settings' && (
-                <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                <h2
+                  id={`${sidebarId}-title`}
+                  class="mb-2 flex items-center gap-2 text-xl font-bold sm:text-2xl"
+                >
                   <Settings size={24} />
                   Settings
                 </h2>
               )}
               {mapStore.sidebar === 'leaderboard' && (
-                <h2 class="mb-2 flex items-center gap-2 text-2xl font-bold">
+                <h2
+                  id={`${sidebarId}-title`}
+                  class="mb-2 flex items-center gap-2 text-xl font-bold sm:text-2xl"
+                >
                   <Trophy size={24} />
                   Leaderboard{' '}
                   {rankings?.success && rankings.data.totalPlayers
@@ -239,24 +258,25 @@ export const MapOverlay = component$<MapOverlayProps>(
                 </h2>
               )}
               {mapStore.sidebar === 'player' && (
-                <div class="flex max-h-[min(44dvh,30rem)] flex-col gap-2 overflow-y-auto overscroll-contain *:shrink-0">
+                <div class="flex min-h-28 flex-col gap-2 overflow-y-auto overscroll-contain *:shrink-0 empty:hidden">
                   {playerSearch.results.value.map((player) => (
                     <button
                       key={player.uuid}
-                      class="lum-btn rounded-lum-2 cursor-pointer flex-row items-center gap-4 p-4 text-left"
+                      class="lum-btn rounded-lum-2 cursor-pointer flex-row items-center gap-2 p-2 text-left sm:gap-4 sm:p-4"
                       onClick$={() => void setPosition(player.position)}
                     >
                       <span>
                         <img
                           src={`https://mc-heads.net/head/${player.uuid}`}
+                          aria-hidden="true"
                           alt={player.name}
-                          class="rounded-lum-3"
+                          class="rounded-lum-3 size-8 sm:size-12"
                           width={48}
                           height={48}
                         />
                       </span>
-                      <span class="flex flex-1 flex-col">
-                        <span class="text-lg font-bold">{player.name}</span>
+                      <span class="flex min-w-0 flex-1 flex-col wrap-anywhere">
+                        <span class="font-bold sm:text-lg">{player.name}</span>
                         <span class="text-xs text-gray-500">
                           ({Math.round(player.position.x)},{' '}
                           {Math.round(player.position.y)},{' '}
@@ -279,20 +299,23 @@ export const MapOverlay = component$<MapOverlayProps>(
                     entries.map((entry) => (
                       <div
                         key={entry.uuid}
-                        class="lum-btn-p-2 lum-card rounded-lum-2 flex-row justify-between"
+                        class="lum-card rounded-lum-2 grid grid-cols-[auto_auto_minmax(0,1fr)] items-center gap-x-2 p-2 text-sm sm:text-base"
                       >
-                        <div class="flex items-center gap-2">
-                          <span class="font-bold">{entry.rank}.</span>
-                          <img
-                            src={`https://mc-heads.net/head/${entry.uuid}`}
-                            alt={entry.username}
-                            class="rounded-lum-3"
-                            width={24}
-                            height={24}
-                          />
-                          <span class="font-bold">{entry.username}</span>
-                        </div>
-                        <span class="text-green-500">{entry.totalActions}</span>
+                        <span class="row-span-2 font-bold">{entry.rank}.</span>
+                        <img
+                          src={`https://mc-heads.net/head/${entry.uuid}`}
+                          aria-hidden="true"
+                          alt={entry.username}
+                          class="rounded-lum-3 row-span-2"
+                          width={24}
+                          height={24}
+                        />
+                        <span class="font-bold wrap-anywhere">
+                          {entry.username}
+                        </span>
+                        <span class="text-green-700 dark:text-green-300">
+                          {entry.totalActions}
+                        </span>
                       </div>
                     ))
                   )}
@@ -375,13 +398,12 @@ export const MapOverlay = component$<MapOverlayProps>(
             </div>
           </div>
         </div>
-        <div class="flex-1 lg:hidden"></div>
-        <div class="flex w-full justify-center gap-2 lg:flex-1">
+        <div class="col-span-full row-start-3 flex w-full max-w-[26rem] gap-1 justify-self-center sm:gap-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:w-[26rem]">
           {(['x', 'y', 'z'] as const).map((axis) => (
             <div
               key={axis}
               class={{
-                'lum-card flex flex-row items-center gap-2 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
+                'lum-card flex min-w-0 flex-1 flex-row items-center gap-1 p-1 drop-shadow-xl backdrop-blur-lg transition-all duration-400 sm:gap-2 sm:p-2': true,
                 '-mt-10 opacity-0': !closed.value,
                 'pointer-events-auto': closed.value,
               }}
@@ -389,10 +411,10 @@ export const MapOverlay = component$<MapOverlayProps>(
               <label
                 for={axis}
                 class={{
-                  'pr-2 pl-3 text-xl font-bold': true,
-                  'text-red-300': axis === 'x',
-                  'text-green-300': axis === 'y',
-                  'text-blue-300': axis === 'z',
+                  'pl-1 text-lg font-bold sm:pr-2 sm:pl-3 sm:text-xl': true,
+                  'text-red-700 dark:text-red-300': axis === 'x',
+                  'text-green-700 dark:text-green-300': axis === 'y',
+                  'text-blue-700 dark:text-blue-300': axis === 'z',
                 }}
               >
                 {axis}
@@ -401,7 +423,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                 id={axis}
                 type="number"
                 disabled={!ready}
-                class="lum-input rounded-lum-2 w-20 text-center"
+                class="lum-input rounded-lum-2 w-full min-w-0 px-1 text-center"
                 readOnly={
                   !mapStore.capabilities?.position ||
                   (axis === 'y' && mapStore.viewMode !== 'free')
@@ -423,53 +445,53 @@ export const MapOverlay = component$<MapOverlayProps>(
             </div>
           ))}
         </div>
-        <div class="flex-1 lg:hidden"></div>
-        <div class="flex w-full items-start justify-end gap-2 lg:w-auto lg:flex-1">
+        <div class="contents">
           <div
             class={{
-              'flex w-full flex-col items-end gap-2 lg:w-auto': true,
-              'pointer-events-auto': closed.value,
+              'lum-card pointer-events-auto col-span-full row-start-4 w-full max-w-lg gap-1 justify-self-center p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400 md:col-span-1 md:col-start-2 md:row-start-1 md:w-auto xl:col-start-3 xl:justify-self-end [@media(max-height:38rem)_and_(max-width:47.99rem)]:hidden': true,
+              '-mt-10 opacity-0': !closed.value,
             }}
           >
-            <div
-              class={{
-                'lum-card flex w-full gap-1 p-2 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
-                '-mt-10 opacity-0': !closed.value,
-              }}
-            >
-              <SocialButtons />
-            </div>
-            <SelectMenu
-              align="right"
-              disabled={!ready}
-              class={{
-                'hidden gap-1 drop-shadow-xl backdrop-blur-lg transition-all duration-400 lg:flex': true,
-                'opacity-0': !closed.value,
-              }}
-              values={Object.entries(viewModeOptions).map(([key, option]) => ({
-                name: option.name,
-                value: key,
-              }))}
-              value={mapStore.viewMode}
-              onChange$={(e, el) =>
-                void setViewMode(el.value as 'flat' | 'perspective' | 'free')
-              }
-            >
-              <CurrentViewMode.icon q:slot="dropdown-before" />
-              {Object.entries(viewModeOptions).map(([key, option]) => (
-                <option.icon key={key} q:slot={`before-${key}`} />
-              ))}
-              {Object.entries(viewModeOptions).map(([key, option]) => (
-                <span
-                  key={key}
-                  q:slot={`after-${key}`}
-                  class="text-lum-text-secondary text-sm"
-                >
-                  {option.description}
-                </span>
-              ))}
-            </SelectMenu>
+            <SocialButtons />
           </div>
+          {/* Recreate the trigger so its handler sees the new disabled state. */}
+          <SelectMenu
+            key={ready ? 'ready' : 'loading'}
+            align="right"
+            aria-label={`Map view, ${CurrentViewMode.name}`}
+            outerProps={{
+              class:
+                'pointer-events-auto z-20 col-start-2 row-start-1 justify-self-end md:col-start-3 xl:row-start-2',
+            }}
+            panelProps={{ class: 'w-[min(24rem,calc(100vw-1rem))]' }}
+            disabled={!ready}
+            class={{
+              'flex gap-1 drop-shadow-xl backdrop-blur-lg transition-all duration-400': true,
+              'opacity-0': !closed.value,
+            }}
+            values={Object.entries(viewModeOptions).map(([key, option]) => ({
+              name: option.name,
+              value: key,
+            }))}
+            value={mapStore.viewMode}
+            onChange$={(e, el) =>
+              void setViewMode(el.value as 'flat' | 'perspective' | 'free')
+            }
+          >
+            <CurrentViewMode.icon q:slot="dropdown-before" />
+            {Object.entries(viewModeOptions).map(([key, option]) => (
+              <option.icon key={key} q:slot={`before-${key}`} />
+            ))}
+            {Object.entries(viewModeOptions).map(([key, option]) => (
+              <span
+                key={key}
+                q:slot={`after-${key}`}
+                class="text-lum-text-secondary hidden text-sm sm:block"
+              >
+                {option.description}
+              </span>
+            ))}
+          </SelectMenu>
         </div>
       </div>
     );
