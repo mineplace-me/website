@@ -3,11 +3,11 @@ export interface BlueMapBridgeApi {
   setPerspectiveView: (transition?: number, minDistance?: number) => void;
   setFlatView: (transition?: number, minDistance?: number) => void;
   setFreeFlight: (transition?: number, targetY?: number) => void;
-  getPlayers: () => import('./index').MapStore['players'];
+  getPlayers?: () => import('./index').MapStore['players'];
   getMode: () => string | undefined;
   getPosition: () => { x?: number; y?: number; z?: number };
-  setPosition: (position: { x?: number; y?: number; z?: number }) => void;
-  updateMap: () => Promise<boolean>;
+  setPosition?: (position: { x?: number; y?: number; z?: number }) => void;
+  updateMap: () => Promise<boolean | void>;
   setSuperSampling: (v: number) => void;
   setHiresDistance: (v: number) => void;
   setLowresDistance: (v: number) => void;
@@ -18,7 +18,7 @@ export interface BlueMapBridgeApi {
   setDebug: (flag: boolean) => void;
   setSunlightStrength: (v: number) => void;
   cycleSunlightStrength: () => void;
-  getViewHash: () => string | null;
+  getViewHash?: () => string | null;
   getSettings: () => {
     hiresSliderMin?: number;
     hiresSliderMax?: number;

@@ -1,3 +1,5 @@
+import type { NoSerialize } from '@qwik.dev/core';
+import type { mapCapabilities } from '../map-bridge';
 import type { BlueMapBridgeApi } from './bluemap';
 
 export type LeaderboardResponse = {
@@ -24,6 +26,8 @@ export type LeaderboardEntry = {
 
 export type MapStore = {
   loadState: 'loading' | 'ready' | 'refreshing' | 'error';
+  capabilities?: ReturnType<typeof mapCapabilities>;
+  refresh?: NoSerialize<() => Promise<void>>;
   zoom: number;
   position: { x: number; y: number; z: number };
   viewMode: 'flat' | 'perspective' | 'free';

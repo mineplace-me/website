@@ -2,6 +2,7 @@
 import {
   component$,
   createContextId,
+  noSerialize,
   type PropsOf,
   useContext,
   useSignal,
@@ -16,24 +17,33 @@ export const Bluemap = component$((props: PropsOf<'div'>) => {
   const appRef = useSignal<HTMLDivElement>();
   const mapRef = useSignal<HTMLDivElement>();
   const attempt = useSignal(0);
+  const modulesLoaded = useSignal(false);
 
   // oxlint-disable-next-line qwik/no-use-visible-task
   useVisibleTask$(async ({ track, cleanup }) => {
     const retrying = track(() => attempt.value) > 0;
     const controller = new AbortController();
     const { signal } = controller;
-    cleanup(() => controller.abort());
+    cleanup(() => {
+      controller.abort();
+      mapStore.refresh = undefined;
+    });
     const fail = (error: unknown) => {
       if (signal.aborted) return;
       controller.abort();
+      mapStore.refresh = undefined;
       mapStore.loadState = 'error';
       console.error('Failed to load BlueMap:', error);
     };
     try {
-      // Load the BlueMap UMD file
-      await import('bluemap');
+      // Load the UMD viewer and its bridge together, only on the client.
+      const [{ loadWorld, mapCapabilities }] = await Promise.all([
+        import('~/map-bridge'),
+        import('bluemap'),
+      ]);
       if (signal.aborted) return;
 
+      modulesLoaded.value = true;
       const load = window.BlueMapModule?.load;
       const container = appRef.value;
       const mapContainer = mapRef.value;
@@ -41,11 +51,9 @@ export const Bluemap = component$((props: PropsOf<'div'>) => {
         throw new Error('BlueMap module or mount target missing');
       }
 
-      const dispose = await load(container, {
-        mapContainer,
-        signal,
-        onError: fail,
-      });
+      const dispose = await loadWorld(mapContainer, () =>
+        load(container, { mapContainer, signal, onError: fail })
+      );
       if (signal.aborted) return;
       const bridge = window.BlueMapBridge;
       if (!dispose || !bridge) throw new Error('Map startup was interrupted');
@@ -76,6 +84,19 @@ export const Bluemap = component$((props: PropsOf<'div'>) => {
         signal,
       });
       syncCamera();
+      mapStore.capabilities = mapCapabilities(bridge);
+      mapStore.refresh = noSerialize(async () => {
+        if (signal.aborted || mapStore.loadState !== 'ready') return;
+        mapStore.loadState = 'refreshing';
+        try {
+          await loadWorld(mapContainer, () => bridge.updateMap());
+          if (signal.aborted) return;
+          syncCamera();
+          mapStore.loadState = 'ready';
+        } catch (error) {
+          fail(error);
+        }
+      });
       mapStore.loadState = 'ready';
       if (retrying && document.activeElement === document.body) {
         requestAnimationFrame(() => {
@@ -119,7 +140,7 @@ export const Bluemap = component$((props: PropsOf<'div'>) => {
                 onClick$={() => {
                   if (mapStore.loadState !== 'error') return;
                   // Browsers cache a failed module import for this document.
-                  if (!window.BlueMapModule?.load)
+                  if (!modulesLoaded.value || !window.BlueMapModule?.load)
                     return window.location.reload();
                   mapStore.loadState = 'loading';
                   attempt.value++;

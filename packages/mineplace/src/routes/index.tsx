@@ -154,7 +154,7 @@ export default component$(() => {
 
   const setPosition = $((position: { x?: number; y?: number; z?: number }) => {
     if (mapStore.loadState === 'ready')
-      window.BlueMapBridge?.setPosition(position);
+      window.BlueMapBridge?.setPosition?.(position);
   });
 
   const setViewMode = $((mode: 'flat' | 'perspective' | 'free') => {
@@ -187,7 +187,7 @@ export default component$(() => {
 
     const container = document.getElementById('map-container');
     const syncPlayers = () => {
-      mapStore.players = window.BlueMapBridge?.getPlayers() ?? [];
+      mapStore.players = window.BlueMapBridge?.getPlayers?.() ?? [];
     };
 
     container?.addEventListener('bluemapPlayersUpdated', syncPlayers);

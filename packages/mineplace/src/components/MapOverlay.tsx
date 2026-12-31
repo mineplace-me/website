@@ -103,7 +103,7 @@ export const MapOverlay = component$<MapOverlayProps>(
               >
                 <button
                   aria-label="Online players"
-                  disabled={!ready}
+                  disabled={!ready || !mapStore.capabilities?.players}
                   aria-expanded={mapStore.sidebar === 'player' && showSidebar}
                   class={{
                     'lum-btn rounded-lum-2 p-2': true,
@@ -182,18 +182,12 @@ export const MapOverlay = component$<MapOverlayProps>(
                 <button
                   aria-label="Refresh map"
                   disabled={!ready}
-                  onClick$={async () => {
-                    const bridge = window.BlueMapBridge;
-                    if (!bridge || mapStore.loadState !== 'ready') return;
-                    mapStore.loadState = 'refreshing';
-                    // The mount's error handler owns failed refreshes.
-                    if (await bridge.updateMap()) mapStore.loadState = 'ready';
-                  }}
+                  onClick$={() => mapStore.refresh?.()}
                   class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
                 >
                   <RefreshCcw size={24} />
                 </button>
-                <MapLink disabled={!ready} />
+                <MapLink disabled={!ready || !mapStore.capabilities?.link} />
               </div>
             </div>
             <div
@@ -408,9 +402,12 @@ export const MapOverlay = component$<MapOverlayProps>(
                 type="number"
                 disabled={!ready}
                 class="lum-input rounded-lum-2 w-20 text-center"
-                readOnly={axis === 'y' && mapStore.viewMode !== 'free'}
+                readOnly={
+                  !mapStore.capabilities?.position ||
+                  (axis === 'y' && mapStore.viewMode !== 'free')
+                }
                 title={
-                  axis === 'y'
+                  axis === 'y' && mapStore.capabilities?.position
                     ? 'Height is adjustable in Free Flight'
                     : undefined
                 }
