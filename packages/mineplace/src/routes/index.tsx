@@ -129,11 +129,6 @@ export default component$(() => {
   const leaderboard = useServerApi();
   const checkoutAction = useCheckout();
 
-  // Store modal form signals
-  const username = useSignal('');
-  const isSubmitting = useSignal(false);
-  const selectedPackageId = useSignal<string | null>(null);
-
   const mapStore = useStore<MapStore>(
     {
       loadState: 'loading',
@@ -236,13 +231,7 @@ export default component$(() => {
         }}
       />
 
-      <StoreModal
-        isOpen={storeModalOpen}
-        username={username}
-        isSubmitting={isSubmitting}
-        selectedPackageId={selectedPackageId}
-        checkoutAction={checkoutAction}
-      />
+      <StoreModal isOpen={storeModalOpen} checkoutAction={checkoutAction} />
     </>
   );
 });
