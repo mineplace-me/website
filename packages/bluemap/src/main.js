@@ -33,7 +33,10 @@ import { i18nModule, loadLanguageSettings } from "./i18n";
 // while the previous instance is still waiting for settings or map data.
 let activeDispose;
 
-async function load(el, { signal, mapContainer = document.getElementById("map-container") } = {}) {
+async function load(
+  el,
+  { signal, mapContainer = document.getElementById("map-container"), onError } = {},
+) {
   if (signal?.aborted) return;
   activeDispose?.();
   let bluemap;
@@ -61,6 +64,25 @@ async function load(el, { signal, mapContainer = document.getElementById("map-co
       bluemap?.dispose();
     }
   }
+  function fail(e) {
+    if (lifetime.signal.aborted) return;
+    dispose();
+    if (onError) {
+      onError(e);
+      return;
+    }
+    console.error("Failed to load BlueMap webapp!", e);
+    if (!mapContainer) return;
+    mapContainer.innerHTML = `
+    <div id="bm-app-err" class="w-full h-full flex items-center justify-center">
+      <div>
+        <img src="assets/logo.png" alt="bluemap logo">
+        <div class="bm-app-err-main">Failed to load BlueMap webapp!</div>
+        <div class="bm-app-err-hint">Make sure you have <a href="https://get.webgl.org/webgl2/">WebGL2</a> enabled on your browser.</div>
+      </div>
+    </div>
+  `;
+  }
   activeDispose = dispose;
   signal?.addEventListener("abort", dispose, { once: true });
   try {
@@ -84,7 +106,11 @@ async function load(el, { signal, mapContainer = document.getElementById("map-co
         manager.controls?.stopFollowingPlayerMarker?.();
         manager.position.set(x, y, z);
       },
-      updateMap: () => bluemap.updateMap?.(),
+      updateMap: async () => {
+        const loaded = await bluemap.updateMap();
+        if (!loaded) fail(new Error("Failed to refresh the map."));
+        return loaded;
+      },
       setSuperSampling: (v) => {
         bluemap.mapViewer.superSampling = v;
         bluemap.saveUserSettings();
@@ -175,19 +201,7 @@ async function load(el, { signal, mapContainer = document.getElementById("map-co
     window.dispatchEvent(new CustomEvent("bluemap:ready"));
     return dispose;
   } catch (e) {
-    if (lifetime.signal.aborted) return;
-    dispose();
-    console.error("Failed to load BlueMap webapp!", e);
-    if (!mapContainer) return;
-    mapContainer.innerHTML = `
-    <div id="bm-app-err" class="w-full h-full flex items-center justify-center">
-      <div>
-        <img src="assets/logo.png" alt="bluemap logo">
-        <div class="bm-app-err-main">Failed to load BlueMap webapp!</div>
-        <div class="bm-app-err-hint">Make sure you have <a href="https://get.webgl.org/webgl2/">WebGL2</a> enabled on your browser.</div>
-      </div>
-    </div>
-  `;
+    fail(e);
   }
 }
 

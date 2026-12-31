@@ -3,7 +3,7 @@ import Link2 from 'lucide-icons-qwik/icons/Link2';
 import X from 'lucide-icons-qwik/icons/X';
 import { copyMapLink } from '~/map-link';
 
-export const MapLink = component$(() => {
+export const MapLink = component$(({ disabled }: { disabled?: boolean }) => {
   const feedback = useSignal<Awaited<ReturnType<typeof copyMapLink>>>();
   const copying = useSignal(false);
 
@@ -20,6 +20,7 @@ export const MapLink = component$(() => {
     <div class="relative">
       <button
         type="button"
+        disabled={disabled}
         aria-label="Copy link to this map view"
         title="Copy link to this map view"
         class="lum-btn rounded-lum-2 lum-bg-transparent p-2"

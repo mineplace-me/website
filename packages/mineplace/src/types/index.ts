@@ -23,6 +23,7 @@ export type LeaderboardEntry = {
 };
 
 export type MapStore = {
+  loadState: 'loading' | 'ready' | 'refreshing' | 'error';
   zoom: number;
   position: { x: number; y: number; z: number };
   viewMode: 'flat' | 'perspective' | 'free';

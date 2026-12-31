@@ -1,7 +1,6 @@
 import {
   $,
   component$,
-  createContextId,
   useContextProvider,
   useSignal,
   useStore,
@@ -15,15 +14,15 @@ import Rotate3D from 'lucide-icons-qwik/icons/Rotate3D';
 
 import { generateHead } from '~/root';
 import { consumeStoreLink } from '~/store-link';
-import { Bluemap } from '~/components/Bluemap';
+import { Bluemap, MapStoreContext } from '~/components/Bluemap';
 import { usePlayerSearch } from '~/player-search';
 import { HeroSection } from '~/components/HeroSection';
-import { MapOverlay } from '~/components/MapOverlay';
+import { MapOverlay, type MapOverlayProps } from '~/components/MapOverlay';
 import { StoreModal, packages } from '~/components/StoreModal';
 import type { MapStore } from '~/types';
 import { fetchLeaderboard } from '~/leaderboard';
 
-export const viewModeOptions: Record<string, any> = {
+export const viewModeOptions: MapOverlayProps['viewModeOptions'] = {
   flat: {
     name: 'Flat View',
     icon: Square,
@@ -123,8 +122,6 @@ export const useCheckout = routeAction$(
   })
 );
 
-export const MapStoreContext = createContextId<MapStore>('map-store');
-
 export default component$(() => {
   const closed = useSignal(false);
   const storeModalOpen = useSignal(false);
@@ -139,6 +136,7 @@ export default component$(() => {
 
   const mapStore = useStore<MapStore>(
     {
+      loadState: 'loading',
       zoom: 1,
       position: { x: 0, y: 0, z: 0 },
       viewMode: 'flat',
@@ -155,64 +153,35 @@ export default component$(() => {
   const playerSearch = usePlayerSearch(mapStore);
 
   const setPosition = $((position: { x?: number; y?: number; z?: number }) => {
-    window.BlueMapBridge?.setPosition(position);
+    if (mapStore.loadState === 'ready')
+      window.BlueMapBridge?.setPosition(position);
   });
 
   const setViewMode = $((mode: 'flat' | 'perspective' | 'free') => {
+    const bridge = window.BlueMapBridge;
+    if (!bridge || mapStore.loadState !== 'ready') return;
+    const transition = 500;
+    if (mode === 'free') bridge.setFreeFlight(transition);
+    else if (mode === 'perspective') bridge.setPerspectiveView(transition);
+    else bridge.setFlatView(transition);
     mapStore.viewMode = mode;
-    if (typeof window !== 'undefined') {
-      const bridge = (window as any).BlueMapBridge;
-      if (bridge) {
-        try {
-          const transition = 500;
-          switch (mode) {
-            case 'free':
-              bridge.setFreeFlight?.(transition);
-              break;
-            case 'perspective':
-              bridge.setPerspectiveView?.(transition);
-              break;
-            case 'flat':
-              bridge.setFlatView?.(transition);
-              break;
-          }
-        } catch (e) {
-          console.warn('Failed to switch BlueMap view mode:', e);
-        }
-      } else {
-        console.debug('BlueMapBridge not ready yet');
-      }
-    }
   });
 
   // oxlint-disable-next-line qwik/no-use-visible-task
-  useVisibleTask$(({ cleanup }) => {
-    const syncFromBridge = () => {
-      const bridge = window.BlueMapBridge;
-      if (!bridge) return;
-      try {
-        Object.assign(mapStore.settings, bridge.getSettings());
-      } catch (e) {
-        console.warn('Failed syncing settings from BlueMapBridge:', e);
-      }
-    };
-
+  useVisibleTask$(() => {
     if (consumeStoreLink()) {
       closed.value = true;
       storeModalOpen.value = true;
     }
-
-    window.addEventListener('bluemap:ready', syncFromBridge, { once: true });
-    // If it's already loaded before this runs
-    syncFromBridge();
-    console.log('loaded');
-
-    cleanup(() => window.removeEventListener('bluemap:ready', syncFromBridge));
   });
 
   useTask$(({ track, cleanup }) => {
     const visible = track(
-      () => closed.value && sidebarOpen.value && mapStore.sidebar === 'player'
+      () =>
+        closed.value &&
+        sidebarOpen.value &&
+        mapStore.sidebar === 'player' &&
+        mapStore.loadState === 'ready'
     );
     if (!visible) return;
 

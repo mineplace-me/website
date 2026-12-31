@@ -199,16 +199,18 @@ export class BlueMapApp {
       this.appState.maps.push(map.data);
     }
 
-    // switch to map
-    try {
-      if (!(await this.loadPageAddress())) {
-        if (this.disposed) return;
-        if (this.maps.length > 0) await this.switchMap(this.maps[0].data.id);
-        if (this.disposed) return;
-        this.resetCamera();
+    if (!(await this.loadPageAddress())) {
+      if (this.disposed) return;
+      if (!this.maps.length) throw new Error("No maps are configured.");
+      // A valid camera link can fail while loading the world's textures.
+      // Retry the whole address once, keeping the default view as a fallback
+      // only for missing or invalid addresses.
+      if (this.mapViewer.data.mapState === "errored") {
+        if (!(await this.loadPageAddress()) && !this.disposed)
+          throw new Error("Failed to load the requested map.");
+      } else {
+        await this.switchMap(this.maps[0].data.id);
       }
-    } catch (e) {
-      console.error("Failed to load map!", e);
     }
 
     if (this.disposed) return;
@@ -682,15 +684,19 @@ export class BlueMapApp {
   }
 
   async updateMap() {
-    if (this.disposed) return;
+    if (this.disposed || !this.mapViewer.map) return false;
     try {
+      // Save any motion still waiting on the debounced address update. A
+      // failed switch unloads the map, so a retry needs this camera address.
+      this.updatePageAddress();
       this.mapViewer.clearTileCache();
-      if (this.mapViewer.map) {
-        await this.switchMap(this.mapViewer.map.data.id, false);
-      }
+      await this.switchMap(this.mapViewer.map.data.id, false);
+      if (this.disposed || !this.mapViewer.map) return false;
       this.saveUserSettings();
+      return true;
     } catch (e) {
-      alert(this.events, e, "error");
+      if (!this.disposed) alert(this.events, e, "error");
+      return false;
     }
   }
 
@@ -842,7 +848,8 @@ export class BlueMapApp {
 
   updatePageAddress = () => {
     if (this.disposed) return;
-    history.replaceState(history.state, "", this.getViewHash() ?? "#");
+    const hash = this.getViewHash();
+    if (hash) history.replaceState(history.state, "", hash);
   };
 
   loadPageAddress = () => {

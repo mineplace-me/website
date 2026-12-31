@@ -7,7 +7,7 @@ export interface BlueMapBridgeApi {
   getMode: () => string | undefined;
   getPosition: () => { x?: number; y?: number; z?: number };
   setPosition: (position: { x?: number; y?: number; z?: number }) => void;
-  updateMap: () => void;
+  updateMap: () => Promise<boolean>;
   setSuperSampling: (v: number) => void;
   setHiresDistance: (v: number) => void;
   setLowresDistance: (v: number) => void;
@@ -41,7 +41,11 @@ declare global {
     BlueMapModule?: {
       load: (
         element: HTMLElement,
-        options?: { mapContainer?: HTMLElement; signal?: AbortSignal }
+        options?: {
+          mapContainer?: HTMLElement;
+          signal?: AbortSignal;
+          onError?: (error: unknown) => void;
+        }
       ) => Promise<(() => void) | undefined>;
     };
     BlueMapBridge?: BlueMapBridgeApi;

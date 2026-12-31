@@ -57,9 +57,13 @@ export const MapOverlay = component$<MapOverlayProps>(
     const status = useSignal<'loading' | 'error' | 'ready'>('ready');
     const rankings = status.value === 'ready' ? leaderboard.value : undefined;
     const entries = rankings?.data.leaderboard ?? [];
+    const ready = mapStore.loadState === 'ready';
+    const showSidebar =
+      sidebarOpen.value && (ready || mapStore.sidebar === 'leaderboard');
 
     return (
       <div
+        inert={!closed.value}
         class={{
           'pointer-events-none fixed inset-2 flex w-full flex-col items-start justify-between gap-2 pr-4 sm:flex-row': true,
         }}
@@ -99,13 +103,12 @@ export const MapOverlay = component$<MapOverlayProps>(
               >
                 <button
                   aria-label="Online players"
-                  aria-expanded={
-                    mapStore.sidebar === 'player' && sidebarOpen.value
-                  }
+                  disabled={!ready}
+                  aria-expanded={mapStore.sidebar === 'player' && showSidebar}
                   class={{
                     'lum-btn rounded-lum-2 p-2': true,
                     'lum-bg-transparent':
-                      mapStore.sidebar !== 'player' || !sidebarOpen.value,
+                      mapStore.sidebar !== 'player' || !showSidebar,
                   }}
                   onClick$={() => {
                     if (mapStore.sidebar == 'player' && sidebarOpen.value)
@@ -147,12 +150,11 @@ export const MapOverlay = component$<MapOverlayProps>(
                   class={{
                     'lum-btn rounded-lum-2 p-2': true,
                     'lum-bg-transparent':
-                      mapStore.sidebar !== 'settings' || !sidebarOpen.value,
+                      mapStore.sidebar !== 'settings' || !showSidebar,
                   }}
                   aria-label="Map settings"
-                  aria-expanded={
-                    mapStore.sidebar === 'settings' && sidebarOpen.value
-                  }
+                  disabled={!ready}
+                  aria-expanded={mapStore.sidebar === 'settings' && showSidebar}
                   onClick$={() => {
                     if (mapStore.sidebar == 'settings' && sidebarOpen.value)
                       return (sidebarOpen.value = false);
@@ -165,6 +167,7 @@ export const MapOverlay = component$<MapOverlayProps>(
                 <hr class="border-lum-border/40 my-2" />
                 <button
                   aria-label="Cycle sunlight"
+                  disabled={!ready}
                   onClick$={() => {
                     const bridge = window.BlueMapBridge;
                     if (!bridge) return;
@@ -178,23 +181,28 @@ export const MapOverlay = component$<MapOverlayProps>(
                 </button>
                 <button
                   aria-label="Refresh map"
-                  onClick$={() => {
-                    window.BlueMapBridge?.updateMap();
+                  disabled={!ready}
+                  onClick$={async () => {
+                    const bridge = window.BlueMapBridge;
+                    if (!bridge || mapStore.loadState !== 'ready') return;
+                    mapStore.loadState = 'refreshing';
+                    // The mount's error handler owns failed refreshes.
+                    if (await bridge.updateMap()) mapStore.loadState = 'ready';
                   }}
                   class="lum-btn rounded-lum-2 lum-bg-transparent p-2"
                 >
                   <RefreshCcw size={24} />
                 </button>
-                <MapLink />
+                <MapLink disabled={!ready} />
               </div>
             </div>
             <div
-              inert={!closed.value || !sidebarOpen.value}
+              inert={!closed.value || !showSidebar}
               class={{
                 'lum-card -z-1 flex-col gap-1 p-4 drop-shadow-xl backdrop-blur-lg transition-all duration-300': true,
-                'ml-[-100%] opacity-0': !closed.value || !sidebarOpen.value,
+                'ml-[-100%] opacity-0': !closed.value || !showSidebar,
                 'pointer-events-auto': closed.value,
-                'min-w-68': sidebarOpen.value,
+                'min-w-68': showSidebar,
               }}
             >
               {mapStore.sidebar === 'player' && (
@@ -398,6 +406,7 @@ export const MapOverlay = component$<MapOverlayProps>(
               <input
                 id={axis}
                 type="number"
+                disabled={!ready}
                 class="lum-input rounded-lum-2 w-20 text-center"
                 readOnly={axis === 'y' && mapStore.viewMode !== 'free'}
                 title={
@@ -435,6 +444,7 @@ export const MapOverlay = component$<MapOverlayProps>(
             </div>
             <SelectMenu
               align="right"
+              disabled={!ready}
               class={{
                 'hidden gap-1 drop-shadow-xl backdrop-blur-lg transition-all duration-400 lg:flex': true,
                 'opacity-0': !closed.value,

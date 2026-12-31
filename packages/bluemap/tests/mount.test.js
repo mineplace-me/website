@@ -5,6 +5,7 @@ const hooks = vi.hoisted(() => ({
   mount: vi.fn(),
   unmount: vi.fn(),
   load: vi.fn(),
+  updateMap: vi.fn(),
   ready: vi.fn(),
 }));
 
@@ -22,6 +23,7 @@ vi.mock("vue", () => ({
 vi.mock("../src/js/BlueMapApp", () => ({
   BlueMapApp: class {
     load = hooks.load;
+    updateMap = hooks.updateMap;
     dispose = vi.fn();
   },
 }));
@@ -121,4 +123,45 @@ it("ignores an already cancelled request without replacing a working map", async
   await module.load({}, { signal: AbortSignal.abort() });
   expect(window.bluemap).toBe(current);
   expect(hooks.ready).toHaveBeenCalledOnce();
+});
+
+it("lets an embedding page own its failure message and retry the same container", async () => {
+  const error = new Error("offline");
+  const onError = vi.fn();
+  hooks.load.mockRejectedValueOnce(error);
+  await module.load({}, { signal: controller.signal, onError });
+  expect(onError).toHaveBeenCalledExactlyOnceWith(error);
+  expect(root.innerHTML).toBe("");
+  expect(window.BlueMapBridge).toBeUndefined();
+  expect(hooks.ready).not.toHaveBeenCalled();
+  await module.load({}, { signal: controller.signal, onError });
+  expect(hooks.ready).toHaveBeenCalledOnce();
+  expect(window.BlueMapBridge).toBeDefined();
+});
+
+it("releases an unusable viewer after a failed refresh and only signals the active page", async () => {
+  const onError = vi.fn();
+  hooks.updateMap.mockResolvedValueOnce(false);
+  await module.load({}, { signal: controller.signal, onError });
+  const map = window.bluemap;
+  await window.BlueMapBridge.updateMap();
+  expect(window.BlueMapBridge).toBeUndefined();
+  expect(onError).toHaveBeenCalledOnce();
+  expect(map.dispose).toHaveBeenCalledOnce();
+  controller.abort();
+  expect(map.dispose).toHaveBeenCalledOnce();
+});
+
+it("ignores a late refresh failure from a replaced viewer", async () => {
+  const onError = vi.fn();
+  const pending = Promise.withResolvers();
+  hooks.updateMap.mockReturnValueOnce(pending.promise);
+  await module.load({}, { onError });
+  const refresh = window.BlueMapBridge.updateMap();
+  await module.load({}, { signal: controller.signal });
+  const bridge = window.BlueMapBridge;
+  pending.resolve(false);
+  await refresh;
+  expect(window.BlueMapBridge).toBe(bridge);
+  expect(onError).not.toHaveBeenCalled();
 });

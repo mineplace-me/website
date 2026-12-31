@@ -29,6 +29,7 @@ vi.mock("../src/js/controls/freeflight/FreeFlightControls", () => ({
 vi.mock("../src/js/MapViewer", () => ({
   MapViewer: class {
     renderer = {};
+    data = { mapState: "unloaded" };
     markers = { add: vi.fn() };
     switchMap = vi.fn();
     dispose = vi.fn();
@@ -131,4 +132,79 @@ it("disposes maps that finish loading after the app was closed", async () => {
   expect(app.loadPageAddress).not.toHaveBeenCalled();
   expect(app.mapsMap.size).toBe(0);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("rejects a failed initial world before publishing a ready viewer", async () => {
+  const world = { data: { id: "world" }, dispose: vi.fn() };
+  app.loadMaps.mockResolvedValue([world]);
+  app.loadPageAddress.mockResolvedValue(false);
+  app.switchMap = vi.fn().mockRejectedValue(new Error("Textures unavailable"));
+  await expect(app.load()).rejects.toThrow("Textures unavailable");
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("fails cleanly when no worlds are configured", async () => {
+  app.loadPageAddress.mockResolvedValue(false);
+  await expect(app.load()).rejects.toThrow("No maps");
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it("saves the current camera before refreshing and reports the result", async () => {
+  app.mapViewer.map = { data: { id: "world" } };
+  app.mapViewer.clearTileCache = vi.fn();
+  app.switchMap = vi
+    .fn()
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error("offline"));
+  await expect(app.updateMap()).resolves.toBe(true);
+  expect(app.updatePageAddress).toHaveBeenCalledBefore(app.switchMap);
+  expect(app.switchMap).toHaveBeenCalledWith("world", false);
+  await expect(app.updateMap()).resolves.toBe(false);
+  app.mapViewer.map = null;
+  await expect(app.updateMap()).resolves.toBe(false);
+});
+
+it("keeps the last camera address when a delayed write runs after the world failed", async () => {
+  const history = { state: { index: 1 }, replaceState: vi.fn() };
+  vi.stubGlobal("history", history);
+  const viewer = new BlueMapApp(new EventTarget());
+  try {
+    viewer.getViewHash = vi.fn().mockReturnValue(null);
+    viewer.cameraMoved();
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(history.replaceState).not.toHaveBeenCalled();
+  } finally {
+    viewer.dispose();
+  }
+});
+
+it.each([true, false])(
+  "retries a failed deep link without resetting its camera (recovered=%s)",
+  async (recovered) => {
+    const world = { data: { id: "world" }, dispose: vi.fn() };
+    app.loadMaps.mockResolvedValue([world]);
+    app.loadPageAddress
+      .mockImplementationOnce(async () => {
+        app.mapViewer.data.mapState = "errored";
+        return false;
+      })
+      .mockResolvedValueOnce(recovered);
+    app.switchMap = vi.fn();
+
+    const loading = app.load();
+    if (recovered) await loading;
+    else await expect(loading).rejects.toThrow("requested map");
+    expect(app.loadPageAddress).toHaveBeenCalledTimes(2);
+    expect(app.switchMap).not.toHaveBeenCalled();
+  },
+);
+
+it("still opens the default world when an address is invalid", async () => {
+  const world = { data: { id: "world" }, dispose: vi.fn() };
+  app.loadMaps.mockResolvedValue([world]);
+  app.loadPageAddress.mockResolvedValue(false);
+  app.switchMap = vi.fn();
+  await app.load();
+  expect(app.loadPageAddress).toHaveBeenCalledOnce();
+  expect(app.switchMap).toHaveBeenCalledExactlyOnceWith("world");
 });
