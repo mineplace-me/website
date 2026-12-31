@@ -1,4 +1,11 @@
-import { component$, PropsOf, QRL, Slot, useSignal } from '@qwik.dev/core';
+import {
+  component$,
+  PropsOf,
+  QRL,
+  Slot,
+  useId,
+  useSignal,
+} from '@qwik.dev/core';
 import { DropdownButton, getClassObject } from '@luminescent/ui-qwik';
 
 interface AccordionProps extends PropsOf<'button'> {
@@ -9,6 +16,7 @@ interface AccordionProps extends PropsOf<'button'> {
 export default component$(
   ({ pcOnly, class: className, onClick$, ...props }: AccordionProps) => {
     const isOpen = useSignal(false);
+    const panelId = useId();
 
     return (
       <>
@@ -18,6 +26,8 @@ export default component$(
             ...getClassObject(className),
           }}
           opened={isOpen.value}
+          aria-controls={panelId}
+          aria-haspopup={false}
           {...props}
           onClick$={async () => {
             await onClick$?.();
@@ -27,13 +37,17 @@ export default component$(
           <Slot name="label" />
         </DropdownButton>
         <div
+          id={panelId}
+          inert={!isOpen.value}
           class={{
-            'flex flex-col gap-2 transition-all duration-400': true,
-            'pointer-events-none max-h-0 opacity-0': !isOpen.value,
-            'pointer-events-auto max-h-64 opacity-100': isOpen.value,
+            'grid motion-safe:transition-[grid-template-rows] motion-safe:duration-300': true,
+            'grid-rows-[0fr]': !isOpen.value,
+            'grid-rows-[1fr]': isOpen.value,
           }}
         >
-          <Slot />
+          <div class="flex min-h-0 flex-col gap-2 overflow-hidden">
+            <Slot />
+          </div>
         </div>
       </>
     );

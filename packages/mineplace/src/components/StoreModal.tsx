@@ -95,15 +95,15 @@ export const StoreModal = component$<StoreModalProps>(
           if (e.target === el) isOpen.value = false;
         }}
       >
-        <div class="lum-card lum-grad-bg-gray-900/95 rounded-lum relative z-10 max-h-[90vh] w-full max-w-6xl overflow-y-auto border border-gray-800 p-6 drop-shadow-2xl backdrop-blur-2xl lg:p-10">
-          <div class="mt-2 mb-8 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
-            <div class="flex items-center gap-4">
+        <div class="lum-card dark:lum-grad-bg-gray-900/95 rounded-lum relative z-10 max-h-full w-full max-w-6xl overflow-y-auto overscroll-contain border border-gray-500/50 p-4 drop-shadow-2xl backdrop-blur-2xl sm:p-6 lg:p-10">
+          <div class="mt-2 mb-8 flex flex-col justify-between gap-4 sm:gap-6 lg:flex-row lg:items-center">
+            <div class="flex items-center gap-3 pr-9 sm:gap-4 lg:pr-0">
               <img
                 src={Mineplace}
                 width={64}
                 height={64}
                 alt="Mineplace Logo"
-                class="h-16 w-16"
+                class="size-12 sm:size-16"
               />
               <div>
                 <h1
@@ -112,15 +112,15 @@ export const StoreModal = component$<StoreModalProps>(
                 >
                   Store
                 </h1>
-                <p class="text-lum-text-secondary mt-1 text-lg">
+                <p class="text-lum-text-secondary mt-1 sm:text-lg">
                   Support the server and in return get some blocks to place.
                 </p>
               </div>
             </div>
-            <div class="lum-card lum-bg-gray-800/50 flex min-w-[300px] flex-col gap-3 p-4">
+            <div class="lum-card dark:lum-bg-gray-800/50 flex min-w-0 flex-col gap-3 p-3 sm:p-4 lg:min-w-[300px]">
               <label
                 for="store-username"
-                class="flex items-center gap-2 text-lg font-bold"
+                class="flex items-center gap-2 font-bold sm:text-lg"
               >
                 <User size={20} />
                 Minecraft Username
@@ -129,12 +129,12 @@ export const StoreModal = component$<StoreModalProps>(
                 id="store-username"
                 type="text"
                 placeholder="Notch"
-                class="lum-input rounded-lum-2 w-full text-lg"
+                class="lum-input rounded-lum-2 w-full min-w-0 text-lg"
                 value={username.value}
                 onInput$={(e, el) => (username.value = el.value)}
               />
               {checkoutAction.value?.fieldErrors?.username && (
-                <p class="text-sm font-semibold text-red-400">
+                <p class="text-sm font-semibold text-red-700 dark:text-red-400">
                   {checkoutAction.value.fieldErrors.username[0]}
                 </p>
               )}
@@ -142,14 +142,14 @@ export const StoreModal = component$<StoreModalProps>(
             <button
               aria-label="Close store"
               onClick$={() => (isOpen.value = false)}
-              class="lum-btn lum-bg-transparent mb-auto rounded-full p-2 hover:bg-gray-800"
+              class="lum-btn lum-bg-transparent absolute top-3 right-3 self-start rounded-full p-2 hover:bg-gray-500/30 lg:static"
             >
               <X size={24} />
             </button>
           </div>
 
           {checkoutAction.value?.success === false && (
-            <div class="rounded-lum-2 mb-8 flex items-center justify-center border-2 border-red-500/50 bg-red-500/20 p-4 text-red-200">
+            <div class="rounded-lum-2 mb-8 flex items-center justify-center border-2 border-red-500/50 bg-red-500/20 p-4 text-red-800 dark:text-red-200">
               {checkoutAction.value.message}
             </div>
           )}
@@ -159,7 +159,7 @@ export const StoreModal = component$<StoreModalProps>(
               <div
                 key={pkg.id}
                 class={{
-                  'lum-card group relative flex flex-col p-6 transition-all duration-300 hover:-translate-y-2': true,
+                  'lum-card lum-bg-gray-900 group relative flex flex-col p-3 text-white transition-all duration-300 hover:-translate-y-2 sm:p-6': true,
                   'border-2 border-transparent hover:border-emerald-500/50':
                     selectedPackageId.value !== pkg.id,
                   'border-2 border-emerald-500 shadow-[0_0_30px_rgba(16,185,129,0.2)]':
@@ -178,7 +178,7 @@ export const StoreModal = component$<StoreModalProps>(
                 ></div>
 
                 <div class="z-10 flex flex-1 flex-col gap-4">
-                  <div class="flex items-start justify-between">
+                  <div class="flex flex-wrap items-start justify-between gap-2">
                     <h3 class="font-minecraft flex flex-col text-2xl font-bold">
                       <span
                         class={`bg-gradient-to-r ${pkg.color} inline-flex items-center gap-2 bg-clip-text text-transparent`}
@@ -188,7 +188,7 @@ export const StoreModal = component$<StoreModalProps>(
                       </span>
                       <span class="text-white">Dust</span>
                     </h3>
-                    <span class="lum-card bg-black/50 px-3 py-1 text-xl font-bold">
+                    <span class="lum-card bg-black/50 px-3 py-1 text-xl font-bold text-white">
                       ${pkg.price}
                     </span>
                   </div>
@@ -203,7 +203,7 @@ export const StoreModal = component$<StoreModalProps>(
                       <button
                         type="submit"
                         class={{
-                          'lum-btn rounded-lum-2 w-full p-4 text-lg font-bold transition-all': true,
+                          'lum-btn rounded-lum-2 w-full p-3 font-bold text-white transition-all sm:p-4 sm:text-lg': true,
                           'lum-grad-bg-gray-600 cursor-not-allowed opacity-50':
                             username.value.length < 3 || isSubmitting.value,
                           'lum-grad-bg-emerald-600 hover:lum-grad-bg-emerald-500':

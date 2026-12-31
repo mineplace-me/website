@@ -141,7 +141,7 @@ export const HeroSection = component$<HeroSectionProps>(
           closed.value = true;
         }}
         class={{
-          'text-lum-text m-0 h-full max-h-none w-full max-w-none items-center justify-center border-none bg-transparent p-4 transition-all duration-300 outline-none open:flex lg:p-8': true,
+          'text-lum-text m-0 h-full max-h-none w-full max-w-none flex-col overflow-y-auto overscroll-contain border-none bg-transparent p-0 transition-all duration-300 outline-none open:flex lg:p-8': true,
           'pointer-events-none scale-95 opacity-0 backdrop:opacity-0':
             !isVisible.value,
           'scale-100 opacity-100 backdrop:opacity-100': isVisible.value,
@@ -153,9 +153,9 @@ export const HeroSection = component$<HeroSectionProps>(
       >
         <div
           class={{
-            'lum-card lum-grad-bg-gray-900 max-h-auto w-full justify-center p-16 backdrop-blur-xl': true,
-            'min-h-screen rounded-none': true,
-            'lg:rounded-lum lg:animate-in lg:fade-in lg:slide-in-from-top-6 lg:anim-duration-1000 lg:lum-grad-bg-gray-900/80 lg:min-h-auto lg:w-auto lg:drop-shadow-xl': true,
+            'lum-card dark:lum-grad-bg-gray-900 m-auto w-full shrink-0 justify-center p-4 backdrop-blur-xl sm:p-8 lg:p-16': true,
+            'min-h-full rounded-none': true,
+            'lg:rounded-lum lg:animate-in lg:fade-in lg:slide-in-from-top-6 lg:anim-duration-1000 lg:dark:lum-grad-bg-gray-900/80 lg:min-h-auto lg:w-auto lg:drop-shadow-xl': true,
           }}
         >
           <div class="mb-6 flex flex-col items-center gap-4 lg:flex-row">
@@ -163,22 +163,22 @@ export const HeroSection = component$<HeroSectionProps>(
               src={Mineplace}
               width={88}
               height={88}
-              class="h-50 w-50 lg:h-22 lg:w-22"
+              class="size-22 sm:size-32 lg:size-22"
               alt="Mineplace Logo"
             />
             <div class="flex flex-col items-center gap-1 lg:items-start">
-              <h1 id="home-title" class="flex-1 text-5xl font-bold">
+              <h1 id="home-title" class="flex-1 text-4xl font-bold sm:text-5xl">
                 Mineplace
               </h1>
               <a
-                class="text-lum-text-secondary mt-2 flex items-center gap-1 text-lg font-normal hover:underline"
+                class="text-lum-text-secondary mt-2 flex items-center gap-1 font-normal hover:underline sm:text-lg"
                 href="https://birdflop.com"
               >
                 <Birdflop size={20} />
                 Powered by Birdflop Hosting
               </a>
             </div>
-            <p class="font-minecraft text-right text-3xl">
+            <p class="font-minecraft text-center text-2xl sm:text-3xl lg:text-right">
               From pixels
               <br />
               <span
@@ -190,7 +190,7 @@ export const HeroSection = component$<HeroSectionProps>(
             </p>
           </div>
 
-          <div class="mx-auto flex max-w-xl flex-col gap-1">
+          <div class="mx-auto flex w-full max-w-xl flex-col gap-1">
             <p class="mb-2 flex items-center gap-2 text-xl font-bold">
               <Scale />
               Rules
@@ -243,9 +243,9 @@ export const HeroSection = component$<HeroSectionProps>(
             </Accordion>
           </div>
 
-          <div class="mx-auto my-6 flex flex-col gap-4 sm:flex-row">
+          <div class="mx-auto my-4 flex flex-wrap justify-center gap-2 sm:my-6 sm:gap-4">
             <button
-              class="lum-btn lum-btn-p-4 rounded-lum-2 lum-grad-bg-gray-500 hover:lum-grad-bg-gray-400"
+              class="lum-btn rounded-lum-2 sm:lum-btn-p-4 lum-grad-bg-gray-600 hover:lum-grad-bg-gray-700 p-3 text-white"
               onClick$={onOpenMap$}
             >
               <Map size={24} />
@@ -255,14 +255,14 @@ export const HeroSection = component$<HeroSectionProps>(
               onClick$={() => {
                 storeModalOpen.value = true;
               }}
-              class="lum-btn lum-btn-p-4 rounded-lum-2 lum-grad-bg-emerald-600 hover:lum-grad-bg-emerald-500 flex cursor-pointer items-center gap-2 font-bold text-white"
+              class="lum-btn rounded-lum-2 sm:lum-btn-p-4 lum-grad-bg-emerald-600 hover:lum-grad-bg-emerald-500 flex cursor-pointer items-center gap-2 p-3 font-bold text-white"
             >
               <ShoppingCart size={24} />
               Store
             </button>
           </div>
 
-          <p class="text-lum-text-secondary">
+          <p class="text-lum-text-secondary text-center lg:text-left">
             Mineplace supports both Java and Bedrock Edition!
           </p>
           <SocialButtons />
